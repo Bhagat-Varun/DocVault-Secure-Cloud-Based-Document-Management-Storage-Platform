@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build output
+dist/
+
+
+# Design references and screenshots
+_pdf_pages/
+_shots/
+*.pdf
+
+# Logs and local files
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Secrets and credentials (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+.npmrc
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+!terraform.tfvars.example
+*.tfplan
+tfplan
+*.tfplan.json
+*.tfbackend
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json

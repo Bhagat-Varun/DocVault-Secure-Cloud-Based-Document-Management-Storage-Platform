@@ -1,0 +1,1 @@
+"""DocVault admin app package."""

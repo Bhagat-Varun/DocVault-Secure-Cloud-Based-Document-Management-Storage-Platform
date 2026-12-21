@@ -1,0 +1,93 @@
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    # Filled from the container environment (see Dockerfile defaults / ECS task).
+    resolver ${NGINX_RESOLVER} valid=10s ipv6=off;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types
+        application/javascript
+        application/json
+        image/svg+xml
+        text/css
+        text/plain;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+    location = /healthz {
+        access_log off;
+        add_header Content-Type text/plain;
+        return 200 "ok\n";
+    }
+
+    location /api/admin/ {
+        set $admin_upstream ${ADMIN_UPSTREAM};
+        proxy_pass $admin_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+
+        # This console has two doors: the SSM tunnel (no header arrives, so the
+        # peer address is used) and the public admin load balancer, which appends
+        # the real client address. Forwarding the incoming chain keeps the IP in
+        # admin-service's audit log real instead of the load balancer's address.
+        # A client-forged entry stays on the left, and admin-service reads the
+        # right-most one (TRUSTED_PROXY_HOPS = 1), so it cannot be spoofed.
+        proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+
+        # HTTPS ends at the load balancer; tell admin-service what the browser
+        # actually used so absolute URLs and redirects stay on https. The tunnel
+        # sends no header, so $scheme (http) is kept there.
+        set $fwd_proto $scheme;
+        if ($http_x_forwarded_proto != "") {
+            set $fwd_proto $http_x_forwarded_proto;
+        }
+        proxy_set_header X-Forwarded-Proto $fwd_proto;
+
+        proxy_read_timeout 30s;
+    }
+
+    # Grafana (private) is served under /grafana/ through the same tunnel. It sets its own
+    # headers; the strict console CSP above would break its inline scripts, so this
+    # location re-declares only the safe ones (add_header in a location replaces the
+    # inherited set).
+    location /grafana/ {
+        set $grafana_upstream ${GRAFANA_UPSTREAM};
+        proxy_pass $grafana_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 60s;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+    }
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

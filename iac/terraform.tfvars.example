@@ -1,0 +1,80 @@
+# Production settings. The runtime secret and the Grafana password are generated
+# by Terraform into Secrets Manager. The SES SMTP credentials are NOT: Amazon SES
+# is created by hand (SETUP.md step 5) and its two values are pasted in below, so
+# copy this file to `terraform.tfvars` and keep that copy out of git (ignored by
+# default) - it is the only file of the two that holds a credential.
+
+project     = "docvault"
+environment = "prod"
+region      = "ap-south-1"
+dr_region   = "ap-southeast-1"
+
+# Testing stack: destroy must work in one shot, so nothing is protected and no
+# final snapshot or recovery window holds resources back. Flip to true for a
+# production account.
+enable_deletion_protection = false
+
+enable_dr = false # set true for Aurora Global DB + S3 replication (needs db.r* instances)
+
+# ---- your own domain (GoDaddy) ----------------------------------------------
+# The DNS stays at GoDaddy and the domain is attached to the Amplify app by hand
+# (SETUP.md step 12). Terraform only needs the public address, so emailed links
+# and CORS point at the real site. Empty => the Amplify branch URL.
+app_public_url = ""
+
+# ---- admin console + Grafana on their own subdomains (SETUP.md step 13.2) ---
+# Empty domain => both stay private behind the SSM tunnel.
+# The certificate is created BY HAND in ACM (region ap-south-1), validated with
+# a CNAME at GoDaddy and only then pasted here as an ARN; Terraform does not
+# request, validate or renew it. Both values are needed: with an empty ARN no
+# public load balancer is created at all.
+admin_ingress_domain          = ""
+admin_ingress_certificate_arn = "" # arn:aws:acm:ap-south-1:123456789012:certificate/xxxxxxxx-...
+# Narrow this to your own address (curl -s https://ifconfig.me) once it works.
+# admin_ingress_allowed_cidrs = ["203.0.113.10/32"]
+
+alarm_email = "aryan@gmail.com"  # receives alarms (confirm the SNS email)
+admin_email = "aryan@gmail.com"  # first admin login
+
+# ---- email (SES identity created by hand, SETUP.md step 5) -------------------
+# Sender address on the domain you verified in SES.
+ses_from_email = "no-reply@example.com"
+support_email  = "support@example.com"
+
+# TO FILL IN after step 5 (SES -> SMTP settings -> Create SMTP credentials).
+# They are stored in the secret docvault/prod/smtp; Terraform never prints them.
+# Empty = the app boots without email and only logs the messages.
+smtp_username = ""
+smtp_password = ""
+
+availability_zones = ["ap-south-1a", "ap-south-1b"]
+
+# Small sizes for the testing phase. db.t4g.medium is orderable in ap-south-1a
+# ONLY for Aurora MySQL 3.08.2 and that AZ currently has no capacity, which is
+# why an apply with it fails with "Insufficient instance capacity".
+# db.r6g.large is orderable in 1a/1b/1c. Cheaper option if capacity allows:
+# db.t3.medium (x86, orderable in 1a/1b/1c). db.t4g.large is not offered at all
+# for this engine version in ap-south-1.
+db_instance_class = "db.r6g.large"
+db_instance_count = 1
+# cache.t4g.micro is often out of capacity in ap-south-1a/1b, which fails the
+# replication group with an unhelpful "unexpected state 'create-failed'".
+redis_node_type   = "cache.t3.micro"
+
+# Set after scripts/bootstrap-images.sh (CI updates the running services itself).
+image_tag = "202612041238"
+
+# ---- CI identity ------------------------------------------------------------
+# Create the IAM user for GitHub Actions static credentials, or reuse an
+# existing least-privilege policy instead.
+create_ci_iam_user   = false
+ci_iam_user_name     = "docvault-github-ci"
+create_ci_access_key = false
+# ci_policy_arn = "arn:aws:iam::123456789012:policy/docvault-ci-ecr-push"
+
+# Optional passwordless GitHub OIDC role (set true if migrating off static keys).
+enable_github_oidc   = false
+create_oidc_provider = true
+github_org           = "AryanV5314"
+github_repo          = "DocVault"
+github_branches      = ["main"]

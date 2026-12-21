@@ -1,0 +1,23 @@
+# CloudWatch, queried with the task role (SigV4) - no access key in the image.
+# This is what feeds the "DocVault · ECS containers" dashboard: CPU, memory,
+# ephemeral disk and network per service come from CloudWatch Container Insights
+# (ECS/ContainerInsights) and the service level ECS metrics (AWS/ECS).
+#
+# The task role needs cloudwatch:GetMetricData in modules/admin_access
+# (grafana_task policy). $__env{...} is filled from the container environment set
+# in Terraform (AWS_REGION, already used by the AMP datasource).
+apiVersion: 1
+
+datasources:
+  - name: CloudWatch
+    uid: cloudwatch
+    type: cloudwatch
+    access: proxy
+    isDefault: false
+    editable: false
+    jsonData:
+      authType: default
+      defaultRegion: $__env{AWS_REGION}
+      sigV4Auth: true
+      sigV4AuthType: default
+      sigV4Region: $__env{AWS_REGION}

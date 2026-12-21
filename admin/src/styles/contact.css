@@ -1,0 +1,89 @@
+/* ---------------- Admin: contact inbox ---------------- */
+.admin-contact-cols {
+  grid-template-columns:
+    minmax(190px, 1.35fr) 125px minmax(0, 1.9fr) 96px 74px 48px;
+}
+
+.admin-contact-preview {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.admin-contact-note {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.admin-contact-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.admin-contact-empty svg {
+  color: var(--muted-2, #a8aeac);
+}
+
+.admin-contact-modal {
+  width: min(660px, 100%);
+}
+
+.admin-contact-body {
+  margin-top: 16px;
+  padding: 16px;
+  background: #faf9f6;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+}
+
+.admin-contact-body p {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-contact-foot-actions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.admin-modal-id a {
+  display: block;
+  font-size: 10.5px;
+  color: var(--accent);
+  margin-top: 1px;
+}
+
+.stat-value-text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--sans, inherit);
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+
+@media (max-width: 900px) {
+  .admin-contact-cols {
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 1.6fr) 88px 64px 44px;
+  }
+
+  .admin-contact-cols > span:nth-child(2) {
+    display: none;
+  }
+}

@@ -1,0 +1,16 @@
+# Amazon Managed Service for Prometheus, queried with the task role (SigV4).
+# $__env{...} is filled from the container's environment (set in Terraform).
+apiVersion: 1
+datasources:
+  - name: Amazon Managed Prometheus
+    uid: amp
+    type: prometheus
+    access: proxy
+    url: $__env{AMP_QUERY_URL}
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      sigV4Auth: true
+      sigV4AuthType: default
+      sigV4Region: $__env{AWS_REGION}

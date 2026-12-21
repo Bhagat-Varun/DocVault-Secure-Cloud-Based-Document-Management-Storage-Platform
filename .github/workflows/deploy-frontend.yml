@@ -1,0 +1,58 @@
+name: Deploy website
+# The public user website goes to Amplify. (The admin console is a container: it is
+# built and deployed by "Deploy backend".)
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "scripts/deploy-frontend.sh", ".github/workflows/deploy-frontend.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Resolve the site URL (custom domain if configured, else Amplify)
+        id: urls
+        run: echo "app=$(aws ssm get-parameter --name /docvault/prod/urls/app --query Parameter.Value --output text)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: "Build (same-origin API, VITE_API_BASE_URL stays empty)"
+        run: npm run build
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ""
+      - name: Deploy to Amplify
+        run: scripts/deploy-frontend.sh frontend/dist "${GITHUB_SHA::12}"
+      - name: Smoke test
+        run: |
+          URL="${{ steps.urls.outputs.app }}"
+          for i in 1 2 3 4 5 6; do curl -sf "$URL/" -o /dev/null && exit 0; sleep 10; done; exit 1
+      - name: Check the /api rewrite still reaches the API
+        run: |
+          URL="${{ steps.urls.outputs.app }}"
+          for i in 1 2 3 4 5 6; do
+            curl -sf "$URL/api/content/navigation" -o /dev/null && exit 0
+            sleep 10
+          done
+          echo "::error::The Amplify /api rewrite did not reach the API (is the HTTP API up?)"; exit 1
+      - name: Roll the website back on failure
+        if: failure()
+        run: scripts/rollback-frontend.sh previous

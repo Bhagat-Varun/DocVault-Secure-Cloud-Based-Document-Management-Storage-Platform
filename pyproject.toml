@@ -1,0 +1,41 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["backend"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes (undefined names, unused imports/variables)
+    "W",   # pycodestyle warnings
+    "B",   # flake8-bugbear (likely bugs and design problems)
+    "S",   # flake8-bandit (security checks)
+]
+ignore = [
+    "E501",  # line length handled softly
+    "B008",  # FastAPI Depends/Header/Query/File/Form in argument defaults
+    "B904",  # raise without from in simple HTTP handlers
+    "S104",  # 0.0.0.0 bind in container entrypoints if referenced
+]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/**/*.py" = [
+    "S101",  # assert is expected in pytest
+    "S105",  # hardcoded test secret strings
+    "S106",  # hardcoded test password arguments
+    "S107",  # hardcoded test password defaults
+]
+"backend/shared/config.py" = [
+    "S105",  # documented insecure default constants checked by assert_safe_configuration
+]
+"backend/document-service/app/storage.py" = [
+    "S110",  # best-effort cleanup on trash purge
+]
+
+[tool.bandit]
+exclude_dirs = ["backend/tests", ".venv", "venv"]
+skips = ["B101"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-ra --strict-markers"

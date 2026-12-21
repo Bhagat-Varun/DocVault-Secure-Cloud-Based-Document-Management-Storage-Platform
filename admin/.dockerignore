@@ -1,0 +1,15 @@
+node_modules
+dist
+.vite
+npm-debug.log*
+*.log
+
+# Never bake local secrets into the image
+.env
+.env.*
+*.pem
+*.key
+
+# VCS / CI metadata
+.git/
+.github/

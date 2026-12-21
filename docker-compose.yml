@@ -1,0 +1,409 @@
+name: docvault
+
+x-backend: &backend
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+  networks:
+    - docvault
+  # Every container is capped so one runaway service cannot starve the host.
+  deploy:
+    resources:
+      limits:
+        cpus: "2"
+        memory: 1g
+      reservations:
+        memory: 128m
+
+x-healthcheck: &backend-healthcheck
+  test:
+    [
+      "CMD",
+      "python",
+      "-c",
+      "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+    ]
+  interval: 15s
+  timeout: 4s
+  retries: 5
+  start_period: 20s
+
+services:
+  db:
+    image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    container_name: docvault-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-docvault}
+      MYSQL_USER: ${MYSQL_USER:-docvault}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-docvault}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=256M
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/mysql.sql:/docker-entrypoint-initdb.d/01-docvault.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 25s
+    networks:
+      - docvault
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+        reservations:
+          memory: 256m
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache@sha256:64293e1f91d6509e9530d51059b1d45a31d3e4b38ead27cc9648b915b061ba2c
+    container_name: docvault-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_ARBITRARY: "1"
+      UPLOAD_LIMIT: 64M
+      MEMORY_LIMIT: 256M
+    ports:
+      - "127.0.0.1:${PHPMYADMIN_PORT:-8081}:80"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "php -r \"exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);\"",
+        ]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 20s
+    networks:
+      - docvault
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+        reservations:
+          memory: 64m
+
+  content-api:
+    <<: *backend
+    container_name: docvault-content-api
+    build:
+      context: ./backend
+      dockerfile: content-service/Dockerfile
+    image: docvault-content-api:local
+    # The :local images only exist after a build; never try a registry pull.
+    pull_policy: build
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-docvault}:${MYSQL_PASSWORD:-docvault}@db:3306/${MYSQL_DATABASE:-docvault}?charset=utf8mb4
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+    ports:
+      - "127.0.0.1:${CONTENT_API_PORT:-8001}:8000"
+    healthcheck: *backend-healthcheck
+
+  admin-api:
+    <<: *backend
+    container_name: docvault-admin-api
+    build:
+      context: ./backend
+      dockerfile: admin-service/Dockerfile
+    image: docvault-admin-api:local
+    pull_policy: build
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-docvault}:${MYSQL_PASSWORD:-docvault}@db:3306/${MYSQL_DATABASE:-docvault}?charset=utf8mb4
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080,http://localhost:8082,http://localhost:5174}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-docvault-admin-dev-key}
+      # Compose resolves bare service names; leave empty to skip the Cloud Map suffix.
+      SERVICE_DISCOVERY_DOMAIN: ${SERVICE_DISCOVERY_DOMAIN:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@docvault.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe123!}
+      ADMIN_CONSOLE_URL: ${ADMIN_CONSOLE_URL:-http://localhost:8082}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me}
+      JWT_ISSUER: ${JWT_ISSUER_ADMIN:-docvault-admin-api}
+      ACCESS_TOKEN_TTL_MINUTES: ${ADMIN_ACCESS_TOKEN_TTL_MINUTES:-60}
+      SESSION_COOKIE_NAME: ${ADMIN_SESSION_COOKIE_NAME:-dv_admin_session}
+      REQUIRE_CSRF_HEADER: "false"
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      DOCUMENT_LOCAL_DIR: /srv/storage
+      DOCUMENT_ENCRYPTION_KEY: ${DOCUMENT_ENCRYPTION_KEY:-dev-insecure-document-encryption-key-change-me}
+      DOCUMENT_VERSIONING_ENABLED: ${DOCUMENT_VERSIONING_ENABLED:-true}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-ap-south-1}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-gmail}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DocVault}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+    ports:
+      - "127.0.0.1:${ADMIN_API_PORT:-8002}:8000"
+    healthcheck: *backend-healthcheck
+
+  user-api:
+    <<: *backend
+    container_name: docvault-user-api
+    build:
+      context: ./backend
+      dockerfile: user-service/Dockerfile
+    image: docvault-user-api:local
+    pull_policy: build
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-docvault}:${MYSQL_PASSWORD:-docvault}@db:3306/${MYSQL_DATABASE:-docvault}?charset=utf8mb4
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me}
+      JWT_ISSUER: ${JWT_ISSUER:-docvault-user-api}
+      ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES:-120}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      SESSION_COOKIE_SAMESITE: ${SESSION_COOKIE_SAMESITE:-lax}
+      REQUIRE_CSRF_HEADER: ${REQUIRE_CSRF_HEADER:-true}
+      OTP_TTL_SECONDS: ${OTP_TTL_SECONDS:-60}
+      OTP_MAX_ATTEMPTS: ${OTP_MAX_ATTEMPTS:-5}
+      PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-30}
+      CAPTCHA_TTL_SECONDS: ${CAPTCHA_TTL_SECONDS:-300}
+      LOGIN_OTP_REQUIRED: ${LOGIN_OTP_REQUIRED:-true}
+      MAX_LOGIN_ATTEMPTS: ${MAX_LOGIN_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-gmail}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DocVault}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@docvault.app}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      AVATAR_DIR: /srv/avatars
+    volumes:
+      - avatar_data:/srv/avatars
+    ports:
+      - "127.0.0.1:${USER_API_PORT:-8003}:8000"
+    healthcheck: *backend-healthcheck
+
+  document-api:
+    <<: *backend
+    container_name: docvault-document-api
+    build:
+      context: ./backend
+      dockerfile: document-service/Dockerfile
+    image: docvault-document-api:local
+    pull_policy: build
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-docvault}:${MYSQL_PASSWORD:-docvault}@db:3306/${MYSQL_DATABASE:-docvault}?charset=utf8mb4
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me}
+      JWT_ISSUER: ${JWT_ISSUER:-docvault-user-api}
+      REQUIRE_CSRF_HEADER: ${REQUIRE_CSRF_HEADER:-true}
+      # Local storage works out of the box; switch to s3 by setting the backend
+      # and a bucket. Documents are AES-256-GCM encrypted either way.
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      DOCUMENT_LOCAL_DIR: /srv/storage
+      DOCUMENT_ENCRYPTION_KEY: ${DOCUMENT_ENCRYPTION_KEY:-dev-insecure-document-encryption-key-change-me}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      # Bucket versioning is enabled automatically at startup; version history
+      # relies on it. Set false only to opt out of S3 object versions.
+      DOCUMENT_VERSIONING_ENABLED: ${DOCUMENT_VERSIONING_ENABLED:-true}
+      SHARE_ACCESS_TOKEN_MINUTES: ${SHARE_ACCESS_TOKEN_MINUTES:-45}
+      EXPIRY_REMINDERS_ENABLED: ${EXPIRY_REMINDERS_ENABLED:-true}
+      REMINDER_CHECK_SECONDS: ${REMINDER_CHECK_SECONDS:-3600}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-gmail}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-DocVault}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-support@docvault.app}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+    volumes:
+      - document_data:/srv/storage
+      - avatar_data:/srv/avatars
+    ports:
+      - "127.0.0.1:${DOCUMENT_API_PORT:-8004}:8000"
+    healthcheck: *backend-healthcheck
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    image: docvault-frontend:local
+    pull_policy: build
+    container_name: docvault-frontend
+    restart: unless-stopped
+    depends_on:
+      content-api:
+        condition: service_healthy
+      user-api:
+        condition: service_healthy
+      document-api:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - docvault
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+        reservations:
+          memory: 32m
+
+  admin-frontend:
+    build:
+      context: ./admin
+      args:
+        VITE_PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:8080}
+    image: docvault-admin-frontend:local
+    pull_policy: build
+    container_name: docvault-admin-frontend
+    restart: unless-stopped
+    depends_on:
+      admin-api:
+        condition: service_healthy
+    ports:
+      - "${ADMIN_FRONTEND_PORT:-8082}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - docvault
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512m
+        reservations:
+          memory: 32m
+
+  # ---------------------------------------------------------------------------
+  # Local observability. The production images in backend/prometheus and
+  # backend/grafana are built for ECS (agent mode + SigV4 to AMP); these two
+  # services use the upstream images with local configs, so `docker compose up`
+  # gives working metrics and dashboards without an AWS account.
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: docvault-prometheus
+    restart: unless-stopped
+    depends_on:
+      - content-api
+      - admin-api
+      - user-api
+      - document-api
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./backend/prometheus/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/healthy"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 15s
+    networks:
+      - docvault
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512m
+        reservations:
+          memory: 128m
+
+  grafana:
+    image: grafana/grafana-oss:11.3.0
+    container_name: docvault-grafana
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/docvault.json
+    volumes:
+      - ./backend/grafana/local/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./backend/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./backend/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    networks:
+      - docvault
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512m
+        reservations:
+          memory: 128m
+
+volumes:
+  mysql_data:
+  document_data:
+  avatar_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  docvault:
+    driver: bridge

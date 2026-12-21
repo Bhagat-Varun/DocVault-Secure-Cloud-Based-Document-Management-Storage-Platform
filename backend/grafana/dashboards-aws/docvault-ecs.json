@@ -1,0 +1,2781 @@
+{
+  "uid": "docvault-ecs",
+  "title": "DocVault \u00b7 ECS containers",
+  "description": "Container CPU, memory, ephemeral disk and network for the DocVault ECS services, read from CloudWatch Container Insights. The companion dashboard 'DocVault \u00b7 API services' covers request, latency, error and rate-limit signals.",
+  "tags": [
+    "docvault",
+    "ecs",
+    "aws",
+    "container-insights"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "editable": false,
+  "timezone": "browser",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "AWS region",
+        "type": "textbox",
+        "query": "ap-south-1",
+        "current": {
+          "text": "ap-south-1",
+          "value": "ap-south-1"
+        },
+        "hide": 2
+      },
+      {
+        "name": "cluster",
+        "label": "ECS cluster",
+        "type": "textbox",
+        "query": "docvault-prod-cluster",
+        "current": {
+          "text": "docvault-prod-cluster",
+          "value": "docvault-prod-cluster"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "row",
+      "id": 1,
+      "title": "Cluster capacity",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "id": 2,
+      "title": "Tasks running",
+      "description": "Container Insights RunningTaskCount per service. Compare with 'Tasks desired': a gap means tasks are crash-looping, failing their health check or cannot be placed.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "RunningTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "RunningTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "RunningTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "RunningTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 3,
+      "title": "Tasks desired",
+      "description": "DesiredTaskCount per service, raised by the CPU and memory target-tracking autoscalers.",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "DesiredTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "DesiredTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "DesiredTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "DesiredTaskCount",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Maximum",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 4,
+      "title": "CPU utilisation",
+      "description": "AWS/ECS CPUUtilization per service, the metric the CPU autoscaler tracks (scale-out at 70%).",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 5,
+      "title": "Memory utilisation",
+      "description": "AWS/ECS MemoryUtilization per service (the memory autoscaler targets 80%).",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": 10,
+      "title": "CPU & memory per service",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "id": 11,
+      "title": "CPU utilized now (vCPU)",
+      "description": "Container Insights CpuUtilized, averaged per task. The Fargate task size is a hard cap, so a flat line at the task's vCPU is CPU throttling, not workload.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 12,
+      "title": "Memory utilized now",
+      "description": "Container Insights MemoryUtilized, averaged per task. Crossing the task memory reservation ends in an OOM kill.",
+      "gridPos": {
+        "x": 6,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 13,
+      "title": "Ephemeral disk used",
+      "description": "Container Insights EphemeralStorageUtilized: the task root filesystem plus scratch writes. Fargate reserves 20 GiB by default.",
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decgbytes",
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 14,
+      "title": "Network in / out",
+      "description": "NetworkRxBytes and NetworkTxBytes across the service's running tasks.",
+      "gridPos": {
+        "x": 18,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "in \u00b7 user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "in \u00b7 document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "in \u00b7 content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "in \u00b7 admin-service",
+          "period": "60"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "out \u00b7 user-service",
+          "period": "60"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "out \u00b7 document-service",
+          "period": "60"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "out \u00b7 content-service",
+          "period": "60"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "out \u00b7 admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 15,
+      "title": "CPU utilized (vCPU) by service",
+      "description": "CpuUtilized: vCPU actually burned, averaged across the service's tasks.",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "CpuUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 16,
+      "title": "Memory utilized (MiB) by service",
+      "description": "MemoryUtilized per task. A slow climb that never comes down is a leak that ends in a task replacement.",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "MemoryUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 17,
+      "title": "CPU utilisation % by service",
+      "description": "AWS/ECS CPUUtilization. Dashed lines: scale-out target 70%, alarm threshold 85%.",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 18,
+      "title": "Memory utilisation % by service",
+      "description": "AWS/ECS MemoryUtilization. Dashed lines: scale-out target 80%, alarm threshold 90%.",
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "AWS/ECS",
+          "metricName": "MemoryUtilization",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": 20,
+      "title": "Container network",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "id": 21,
+      "title": "Network received",
+      "description": "NetworkRxBytes per service. A drop to zero while request rate is flat means traffic is no longer reaching these tasks.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 22,
+      "title": "Network transmitted",
+      "description": "NetworkTxBytes per service. Upload and download payloads show up here, including S3 traffic.",
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxBytes",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 23,
+      "title": "Packets received / s",
+      "description": "NetworkRxPackets per service.",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkRxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 24,
+      "title": "Packets transmitted / s",
+      "description": "NetworkTxPackets per service.",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "NetworkTxPackets",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": 30,
+      "title": "Container disk (ephemeral storage)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "id": 31,
+      "title": "Ephemeral storage utilized",
+      "description": "EphemeralStorageUtilized in GiB: the container root filesystem (image layers, /tmp, any file a request writes to disk). It cannot be grown on a running task.",
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decgbytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 32,
+      "title": "Ephemeral storage reserved",
+      "description": "EphemeralStorageReserved. Fargate platform 1.4.0+ reports the reservation, so used/reserved is the budget left for uploads and temp files.",
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "user-service",
+          "period": "60"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "document-service",
+          "period": "60"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "content-service",
+          "period": "60"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "alias": "admin-service",
+          "period": "60"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 33,
+      "title": "Ephemeral storage free",
+      "description": "Reserved minus utilized, in GiB, computed with CloudWatch metric math per task. When this reaches zero the container root filesystem is full: uploads fail with ENOSPC and the document API starts returning 500.",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decgbytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": 300000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "r0",
+          "period": "60"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "user-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "u0",
+          "period": "60"
+        },
+        {
+          "refId": "m0",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "type": "math",
+          "expression": "r0 - u0",
+          "region": "$region",
+          "alias": "user-service"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "r1",
+          "period": "60"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "document-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "u1",
+          "period": "60"
+        },
+        {
+          "refId": "m1",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "type": "math",
+          "expression": "r1 - u1",
+          "region": "$region",
+          "alias": "document-service"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "r2",
+          "period": "60"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "content-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "u2",
+          "period": "60"
+        },
+        {
+          "refId": "m2",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "type": "math",
+          "expression": "r2 - u2",
+          "region": "$region",
+          "alias": "content-service"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageReserved",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "r3",
+          "period": "60"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "namespace": "ECS/ContainerInsights",
+          "metricName": "EphemeralStorageUtilized",
+          "dimensions": {
+            "ClusterName": "$cluster",
+            "ServiceName": "admin-service"
+          },
+          "statistic": "Average",
+          "region": "$region",
+          "matchExact": true,
+          "id": "u3",
+          "period": "60"
+        },
+        {
+          "refId": "m3",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "type": "math",
+          "expression": "r3 - u3",
+          "region": "$region",
+          "alias": "admin-service"
+        }
+      ]
+    }
+  ]
+}

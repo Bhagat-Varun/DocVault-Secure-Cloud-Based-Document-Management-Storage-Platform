@@ -1,0 +1,13 @@
+# Trivy exceptions, used by the vulnerability gate in ci.yml and deploy-backend.yml.
+# Each entry is scoped to a path and carries an expiry, so it re-opens by itself.
+vulnerabilities:
+  - id: GHSA-r277-6w6q-xmqw
+    paths:
+      - usr/share/grafana/bin/grafana
+    statement: >-
+      Grafana's own Go binary vendors kin-openapi v0.133.0; the fix (0.144.0) can only
+      come from a rebuilt upstream release, and no published grafana-oss image contains
+      it yet (checked 11.3.0, 12.4.3 and 13.0.2). The image is also the private admin
+      tier: no internet route, no load-balancer listener, reachable only through the
+      admin tunnel. Remove this entry as soon as upstream ships a fixed release.
+    expired_at: 2027-03-31

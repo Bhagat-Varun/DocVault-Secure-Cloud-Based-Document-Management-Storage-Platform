@@ -1,0 +1,190 @@
+/* ---------------- Motion ---------------- */
+@keyframes dv-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dv-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dv-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dv-slide-right {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.motion-page {
+  /* `backwards` stops the finished animation from retaining an identity
+     transform, which would otherwise become the containing block for
+     position: fixed dialogs rendered inside the page. */
+  animation: dv-page-in 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+/* Auth: content arrives in a gentle sequence */
+.auth-form h1 {
+  animation: dv-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-form .auth-sub {
+  animation: dv-rise 0.55s 0.04s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-form form > *,
+.auth-form > .auth-row,
+.auth-form > .auth-submit,
+.auth-form > .auth-switch {
+  animation: dv-rise 0.5s 0.08s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-form form > *:nth-child(2) { animation-delay: 0.11s; }
+.auth-form form > *:nth-child(3) { animation-delay: 0.14s; }
+.auth-form form > *:nth-child(4) { animation-delay: 0.17s; }
+.auth-form form > *:nth-child(5) { animation-delay: 0.2s; }
+.auth-form form > *:nth-child(6) { animation-delay: 0.23s; }
+
+.auth-right-body {
+  animation: dv-slide-right 0.6s 0.06s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-quote {
+  animation: dv-rise 0.6s 0.16s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-feature-card {
+  animation: dv-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-feature-card:nth-child(1) { animation-delay: 0.12s; }
+.auth-feature-card:nth-child(2) { animation-delay: 0.17s; }
+.auth-feature-card:nth-child(3) { animation-delay: 0.22s; }
+.auth-feature-card:nth-child(4) { animation-delay: 0.27s; }
+
+.otp-light input,
+.otp-row input {
+  animation: dv-pop 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.otp-light input:nth-child(2),
+.otp-row input:nth-child(2) { animation-delay: 0.035s; }
+.otp-light input:nth-child(3),
+.otp-row input:nth-child(3) { animation-delay: 0.07s; }
+.otp-light input:nth-child(4),
+.otp-row input:nth-child(4) { animation-delay: 0.105s; }
+.otp-light input:nth-child(5),
+.otp-row input:nth-child(5) { animation-delay: 0.14s; }
+.otp-light input:nth-child(6),
+.otp-row input:nth-child(6) { animation-delay: 0.175s; }
+
+.email-preview {
+  animation: dv-rise 0.6s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.reset-card {
+  animation: dv-rise 0.6s 0.08s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.reset-panel {
+  animation: dv-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.reset-aside {
+  animation: dv-rise 0.6s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Onboarding: each step eases in when it becomes active */
+.onboarding-body {
+  animation: dv-rise 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.onboarding-progress span {
+  transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.onboarding-progress span.on {
+  transform: scaleY(1.35);
+}
+
+.onboarding-card {
+  animation: dv-page-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* System states: cards settle in a short cascade */
+.states-grid > .state-card {
+  animation: dv-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.states-grid > .state-card:nth-child(1) { animation-delay: 0.02s; }
+.states-grid > .state-card:nth-child(2) { animation-delay: 0.06s; }
+.states-grid > .state-card:nth-child(3) { animation-delay: 0.1s; }
+.states-grid > .state-card:nth-child(4) { animation-delay: 0.14s; }
+.states-grid > .state-card:nth-child(5) { animation-delay: 0.18s; }
+.states-grid > .state-card:nth-child(6) { animation-delay: 0.22s; }
+.states-grid > .state-card:nth-child(7) { animation-delay: 0.26s; }
+.states-grid > .state-card:nth-child(8) { animation-delay: 0.3s; }
+.states-grid > .state-card:nth-child(n + 9) { animation-delay: 0.34s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-page,
+  .auth-form h1,
+  .auth-form .auth-sub,
+  .auth-form form > *,
+  .auth-right-body,
+  .auth-quote,
+  .auth-feature-card,
+  .otp-light input,
+  .otp-row input,
+  .email-preview,
+  .reset-card,
+  .reset-panel,
+  .reset-aside,
+  .onboarding-body,
+  .onboarding-card,
+  .states-grid > .state-card {
+    animation: none;
+  }
+
+  .onboarding-progress span.on {
+    transform: none;
+  }
+}
+
+/* Login's custom two-factor panel */
+.twofactor-card {
+  animation: dv-rise 0.6s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twofactor-card {
+    animation: none;
+  }
+}

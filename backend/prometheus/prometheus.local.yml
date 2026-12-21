@@ -1,0 +1,31 @@
+# Local Prometheus for `docker compose up`.
+#
+# Production uses the agent-mode sidecar (prometheus.yml.tpl), which scrapes the
+# app container and remote-writes to Amazon Managed Service for Prometheus.
+# This file is the developer stack instead: scrape every API container directly
+# and keep a local TSDB, so Grafana works with no AWS account.
+#
+# Each target carries a `service` label because the instrumentator only labels
+# metrics by handler/method/status. The Grafana dashboard groups by `service`,
+# exactly like the production external_labels do.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: app
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["content-api:8000"]
+        labels:
+          service: content-api
+      - targets: ["admin-api:8000"]
+        labels:
+          service: admin-api
+      - targets: ["user-api:8000"]
+        labels:
+          service: user-api
+      - targets: ["document-api:8000"]
+        labels:
+          service: document-api

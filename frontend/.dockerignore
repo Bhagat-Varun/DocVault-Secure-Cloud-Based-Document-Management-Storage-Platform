@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.git/
+.github/
+.vite/
+.env
+.env.*
+*.pem
+*.key
+npm-debug.log*
+*.log

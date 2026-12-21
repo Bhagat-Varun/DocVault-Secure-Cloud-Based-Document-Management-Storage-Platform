@@ -1,0 +1,570 @@
+/* ---------- Categories page (folder cards) ---------- */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.folder-card {
+  overflow: hidden;
+  padding: 0;
+}
+
+.folder-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 15px 16px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-card-head:hover {
+  background: rgba(20, 24, 26, 0.02);
+}
+
+.folder-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--green-soft, #eef4ef);
+  color: var(--green, #2f6b4f);
+}
+
+.folder-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.folder-card-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-card-copy small {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.folder-chevron {
+  color: var(--muted-2);
+  transition: transform 0.18s ease;
+}
+
+.folder-chevron.open {
+  transform: rotate(180deg);
+}
+
+.category-folder-docs {
+  border-top: 1px solid var(--line-soft);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.category-empty {
+  margin: 0;
+  padding: 10px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.category-doc {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.category-doc:hover {
+  background: rgba(20, 24, 26, 0.035);
+}
+
+.category-doc > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.category-doc strong {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-doc small {
+  font-size: 9.5px;
+  color: var(--muted-2);
+}
+
+.folder-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line-soft);
+  background: #fcfcfb;
+}
+
+.folder-card-foot .btn {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.category-foot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.category-foot-actions .icon-btn {
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+}
+
+.category-foot-actions .icon-btn:hover {
+  color: var(--ink);
+}
+
+.category-form-card {
+  width: min(480px, 100%);
+  background: #fff;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 24px 70px rgba(15, 20, 18, 0.22);
+}
+
+.category-form-card .field {
+  margin: 18px 0;
+}
+
+.category-form-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+/* ---------- In-app content editor ---------- */
+.editor-page {
+  padding: 0;
+  overflow: hidden;
+}
+
+.doc-editor {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.editor-kicker {
+  display: block;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+  margin-bottom: 4px;
+}
+
+.editor-head h2 {
+  font-size: 20px;
+  margin: 0;
+  color: var(--ink);
+}
+
+.editor-head p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.editor-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 240px;
+  padding: 30px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.editor-state-error {
+  flex-direction: column;
+  text-align: center;
+  gap: 10px;
+}
+
+.editor-state-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.editor-state-copy strong {
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.editor-state-copy span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.editor-textarea {
+  width: 100%;
+  min-height: 58vh;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  padding: 20px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink);
+  background: #fff;
+  tab-size: 2;
+}
+
+.editor-paragraphs {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.editor-para {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 28px;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-para-number {
+  font-size: 9px;
+  color: var(--muted-2);
+  text-align: right;
+}
+
+.editor-para textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 44px;
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  line-height: 1.55;
+  outline: none;
+}
+
+.editor-para textarea:focus {
+  border-color: #9aa8a0;
+  box-shadow: 0 0 0 3px rgba(47, 107, 79, 0.08);
+}
+
+.editor-hint {
+  font-size: 10.5px;
+  color: var(--muted-2);
+  margin: 2px 0 0;
+}
+
+.editor-workbook {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-sheet-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.editor-sheet-tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  padding: 7px 12px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.editor-sheet-tab.active {
+  color: var(--ink);
+  border-bottom-color: var(--green, #2f6b4f);
+  font-weight: 600;
+}
+
+.editor-grid-wrap {
+  overflow: auto;
+  max-height: 56vh;
+  padding: 0;
+}
+
+.editor-grid {
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.editor-grid th,
+.editor-grid td {
+  border: 1px solid var(--line-soft);
+  padding: 0;
+}
+
+.editor-row-number {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 34px;
+  background: #fafafa;
+  color: var(--muted-2);
+  font-size: 9px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.editor-cell {
+  min-width: 120px;
+  width: 120px;
+  border: 0;
+  padding: 6px 8px;
+  font-size: 11px;
+  outline: none;
+  background: #fff;
+}
+
+.editor-cell:focus {
+  box-shadow: inset 0 0 0 2px rgba(47, 107, 79, 0.35);
+}
+
+.editor-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.editor-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line-soft);
+  background: #fcfcfb;
+}
+
+.editor-note {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.editor-foot-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.editor-saved {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 18px 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--green-soft, #eef4ef);
+  color: var(--green, #2f6b4f);
+  font-size: 11px;
+}
+
+.editor-back {
+  margin-top: 12px;
+}
+
+/* ---------- Save-mode prompt ---------- */
+.editor-save-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 24, 22, 0.38);
+}
+
+.editor-save-card {
+  width: 100%;
+  max-width: 450px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-save-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editor-save-head h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.editor-save-head p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.editor-save-option {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-save-option:hover {
+  border-color: #9aa8a0;
+  background: #f7f9f7;
+}
+
+.editor-save-option strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.editor-save-option span {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.public-editor {
+  width: min(1040px, 96vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 0;
+}
+
+.public-editor .editor-head {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 2;
+}
+
+.public-editor .editor-textarea {
+  min-height: 52vh;
+}
+
+@media (max-width: 640px) {
+  .category-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-head {
+    padding: 14px;
+  }
+
+  .editor-head h2 {
+    font-size: 17px;
+  }
+
+  .editor-textarea {
+    min-height: 48vh;
+    padding: 14px;
+    font-size: 12px;
+  }
+
+  .editor-paragraphs {
+    padding: 12px;
+    max-height: 50vh;
+  }
+
+  .editor-para {
+    grid-template-columns: 22px minmax(0, 1fr) 24px;
+  }
+
+  .editor-grid-wrap {
+    max-height: 46vh;
+  }
+
+  .editor-foot {
+    padding: 12px;
+  }
+
+  .editor-foot-actions {
+    width: 100%;
+  }
+
+  .editor-foot-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .public-editor {
+    width: 100vw;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+}

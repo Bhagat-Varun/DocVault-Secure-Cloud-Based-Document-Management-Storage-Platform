@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DocVault · Full setup guide — steps 0 to 17</title>
+<meta name="description" content="DocVault AWS setup, every step in order: tools, AWS, GitHub, SES, Terraform, images, deploy, domain, admin console, CI. With a check after each step." />
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #f0f2f8;
+    --border: #e2e5ee;
+    --text: #10131a;
+    --muted: #5b6478;
+    --brand: #2f5bff;
+    --brand-soft: #e9eeff;
+    --ok: #0f7b4f;
+    --ok-soft: #e3f5ec;
+    --warn: #8a5300;
+    --warn-soft: #fff3dc;
+    --code-bg: #12151d;
+    --code-text: #e6e9f2;
+    --code-dim: #8b95ab;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16,19,26,.05), 0 10px 30px -18px rgba(16,19,26,.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0d13; --surface: #12151d; --surface-2: #171b25; --border: #232936;
+      --text: #eef1f7; --muted: #9aa4b8; --brand: #7d9bff; --brand-soft: #1a2340;
+      --ok: #5ddca4; --ok-soft: #12291f; --warn: #ffc266; --warn-soft: #2b2110;
+      --code-bg: #0a0c11; --code-text: #dfe4ef;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 40px -22px rgba(0,0,0,.8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, kbd, pre {
+    font-family: "SFMono-Regular", ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    font-size: .875em;
+  }
+
+  /* ---------- chrome ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 28px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    display: grid; place-items: center;
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--brand), #8f6bff);
+    color: #fff; font-weight: 800; font-size: 14px; letter-spacing: -.5px;
+  }
+  .topbar h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .topbar .tag {
+    margin-left: auto; font-size: 12px; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+  }
+
+  /* ---------- layout ---------- */
+  .wrap {
+    display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 40px;
+    max-width: 1280px; margin: 0 auto; padding: 34px 28px 80px;
+  }
+  nav.toc {
+    position: sticky; top: 74px; align-self: start;
+    max-height: calc(100vh - 100px); overflow-y: auto; padding-right: 6px;
+  }
+  nav.toc .group { margin-bottom: 20px; }
+  nav.toc .group > span {
+    display: block; font-size: 11px; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+  }
+  nav.toc a {
+    display: block; padding: 6px 10px; border-radius: 8px;
+    color: var(--muted); font-size: 13.5px; border-left: 2px solid transparent;
+  }
+  nav.toc a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+  main { min-width: 0; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 30px 32px; box-shadow: var(--shadow); margin-bottom: 34px;
+  }
+  .hero .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--brand); margin-bottom: 10px;
+  }
+  .hero h2 { margin: 0 0 12px; font-size: 28px; line-height: 1.25; letter-spacing: -.02em; }
+  .hero p { margin: 0 0 12px; color: var(--muted); max-width: 72ch; }
+  .hero p:last-child { margin-bottom: 0; }
+
+  /* ---------- sections ---------- */
+  section.step {
+    scroll-margin-top: 80px; margin-bottom: 34px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 26px 30px;
+  }
+  section.step > h2 {
+    display: flex; align-items: center; gap: 12px;
+    margin: 0 0 6px; font-size: 20px; letter-spacing: -.015em;
+  }
+  .num {
+    flex: none; display: grid; place-items: center; min-width: 32px; height: 30px; padding: 0 8px;
+    border-radius: 8px; background: var(--brand-soft); color: var(--brand);
+    font-size: 13px; font-weight: 800;
+  }
+  section.step > p.lead { margin: 0 0 18px; color: var(--muted); }
+
+  h3 { font-size: 15px; margin: 26px 0 10px; letter-spacing: -.01em; }
+  h3:first-of-type { margin-top: 4px; }
+  h4 { font-size: 13.5px; margin: 20px 0 8px; color: var(--muted); letter-spacing: .02em; text-transform: uppercase; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 7px; }
+  li:last-child { margin-bottom: 0; }
+  .muted { color: var(--muted); }
+
+  /* ---------- tables ---------- */
+  .table-scroll { overflow-x: auto; margin: 0 0 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 460px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th {
+    font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    font-weight: 700; background: var(--surface-2); white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code { white-space: nowrap; }
+
+  /* ---------- code ---------- */
+  .code {
+    position: relative; margin: 0 0 16px; border-radius: 10px;
+    background: var(--code-bg); overflow: hidden; border: 1px solid rgba(255,255,255,.06);
+  }
+  .code .label {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+    font-size: 11px; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--code-dim); border-bottom: 1px solid rgba(255,255,255,.07); font-weight: 700;
+  }
+  .code .label .d { color: var(--ok); }
+  .code pre {
+    margin: 0; padding: 14px 16px; overflow-x: auto;
+    color: var(--code-text); line-height: 1.65; font-size: 13px;
+  }
+  .code pre .c { color: var(--code-dim); }
+  .code.arch pre { font-size: 12px; line-height: 1.5; }
+  button.copy {
+    position: absolute; top: 6px; right: 8px; font: inherit; font-size: 11.5px; font-weight: 600;
+    padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.06); color: #cfd6e6; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  button.copy:hover { background: rgba(255,255,255,.14); color: #fff; }
+  button.copy.done { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  :not(pre) > code {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 5px; padding: 1px 5px; color: var(--text);
+  }
+
+  /* ---------- callouts ---------- */
+  .note {
+    display: flex; gap: 12px; padding: 13px 16px; border-radius: 10px;
+    font-size: 14px; margin: 0 0 16px; border: 1px solid transparent;
+  }
+  .note b { display: block; margin-bottom: 2px; }
+  .note p:last-child { margin-bottom: 0; }
+  .note .ico { flex: none; font-size: 15px; line-height: 1.5; }
+  .note.warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 22%, transparent); }
+  .note.ok   { background: var(--ok-soft);   color: var(--ok);   border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
+  .note.info { background: var(--brand-soft); color: var(--brand); border-color: color-mix(in srgb, var(--brand) 22%, transparent); }
+  .note.warn a, .note.ok a, .note.info a { color: inherit; text-decoration: underline; }
+
+  /* ---------- check line ---------- */
+  .pass {
+    display: flex; gap: 8px; align-items: flex-start;
+    font-size: 13.5px; color: var(--ok); background: var(--ok-soft);
+    border: 1px solid color-mix(in srgb, var(--ok) 20%, transparent);
+    border-radius: 8px; padding: 9px 12px; margin: -4px 0 20px;
+  }
+  .pass .tick { flex: none; font-weight: 700; }
+
+  /* ---------- checklist ---------- */
+  .check { list-style: none; padding: 0; margin: 0 0 16px; }
+  .check li {
+    display: flex; gap: 10px; align-items: flex-start; padding: 8px 0;
+    border-bottom: 1px dashed var(--border); margin: 0;
+  }
+  .check li:last-child { border-bottom: none; }
+  .check input { margin-top: 5px; accent-color: var(--brand); }
+
+  .pill {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em;
+    text-transform: uppercase; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+  }
+  .pill.opt { background: var(--brand-soft); border-color: transparent; color: var(--brand); }
+  .pill.req { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+
+  hr.sep { border: none; border-top: 1px solid var(--border); margin: 26px 0; }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 940px) {
+    .wrap { grid-template-columns: 1fr; gap: 0; padding: 20px 16px 60px; }
+    nav.toc { display: none; }
+    section.step, .hero { padding: 20px; }
+    .topbar { padding: 10px 16px; }
+    .topbar .tag { display: none; }
+  }
+  @media print {
+    .topbar, nav.toc, button.copy { display: none !important; }
+    .wrap { display: block; padding: 0; max-width: none; }
+    section.step, .hero { break-inside: avoid; box-shadow: none; border-color: #ccc; }
+    .code { background: #f5f5f5; border-color: #ddd; }
+    .code pre, .code pre .c { color: #111; }
+    .code .label { color: #666; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">DV</div>
+  <h1>DocVault — full setup guide</h1>
+  <span class="tag">Steps 0–17 · one page</span>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc" aria-label="Contents">
+    <div class="group">
+      <span>Start here</span>
+      <a href="#s0">0 · What you are building</a>
+    </div>
+    <div class="group">
+      <span>Once, from your computer</span>
+      <a href="#s1">1 · Install the tools</a>
+      <a href="#s2">2 · AWS admin user</a>
+      <a href="#s3">3 · Project in GitHub</a>
+      <a href="#s4">4 · Choose your settings</a>
+      <a href="#s5">5 · SES email (by hand)</a>
+      <a href="#s6">6 · Terraform state bucket</a>
+      <a href="#s7">7 · Image registries</a>
+      <a href="#s8">8 · Build all images</a>
+      <a href="#s9">9 · Everything else</a>
+      <a href="#s10">10 · Start everything</a>
+      <a href="#s11">11 · Publish the website</a>
+      <a href="#s12">12 · Connect your domain</a>
+      <a href="#s13">13 · Admin console &amp; Grafana</a>
+      <a href="#s14">14 · Connect GitHub Actions</a>
+    </div>
+    <div class="group">
+      <span>After setup</span>
+      <a href="#s15">15 · Day-to-day deploys</a>
+      <a href="#s16">16 · Roll back a release</a>
+      <a href="#s17">17 · Before real users</a>
+    </div>
+    <div class="group">
+      <span>Appendices</span>
+      <a href="#appA">A · Older revision applied</a>
+      <a href="#appB">B · Troubleshooting</a>
+      <a href="#appC">C · Cheaper setup &amp; destroy</a>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ======================= HERO ======================= -->
+    <div class="hero">
+      <div class="eyebrow">AWS · step by step</div>
+      <h2>DocVault setup, every step in order</h2>
+      <p>
+        Follow the steps <strong>in order</strong>. Each step says what to type, what you should see,
+        and — at the end of the command block — what a correct result looks like.
+        Steps 1–14 are done <strong>once from your computer</strong>; after that GitHub Actions
+        deploys every code change for you.
+      </p>
+      <p>
+        Three things are <strong>not</strong> created by Terraform, because the domain's DNS is at
+        GoDaddy: <strong>Amazon SES</strong> + its SMTP credentials (step 5), the
+        <strong>Amplify custom domain</strong> (step 12), and the <strong>ACM certificate + 3 DNS
+        records</strong> for <code>admin.</code> / <code>grafana.</code> (step 13.2). Everything else
+        is Terraform.
+      </p>
+      <p>
+        <strong>Order matters.</strong> A certificate cannot be validated before it is requested, and
+        a host name cannot point at a load balancer before the load balancer exists. Each part is
+        created first, its GoDaddy records are added after you can read the values from AWS. Nothing
+        is blocked on the domain: the site runs on the Amplify URL and the admin tools run on the
+        tunnel until you get to step 12.
+      </p>
+
+      <div class="note info">
+        <span class="ico">●</span>
+        <div>
+          <b>Example values (replace with yours)</b>
+          <p>AWS region <code>ap-south-1</code> · account id <code>123456789012</code> · repo
+          <code>YOUR-USERNAME/docvault-old</code> · image tag <code>a1b2c3d4e5f6</code>.
+          In this page the domain is written <code>&lt;domain&gt;</code> — the example project uses
+          <code>docvaultsecure.in</code>.</p>
+        </div>
+      </div>
+
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>Use Git Bash or WSL, not PowerShell</b>
+          <p>The scripts are bash scripts. An MSYS2 "UCRT64" shell works too. Every command below
+          assumes that shell, and every path is written with forward slashes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================= 0 ======================= -->
+    <section class="step" id="s0">
+      <h2><span class="num">0</span> What you are building</h2>
+      <p class="lead">Read once. The rest of the guide is just doing it in the right order.</p>
+
+      <div class="code arch">
+        <div class="label"><span class="d">›</span> the shape of the stack</div>
+        <button class="copy" type="button">Copy</button>
+        <pre> PUBLIC                                      PRIVATE (no internet, no public address)
+ ──────                                      ─────────────────────────────────────────
+ Users → Amplify ─┬─ website (React build)   ECS Fargate containers:
+                  └─ /api/* → API Gateway →    user-service · document-service
+                               VPC Link →       content-service
+                               internal ALB     admin-service   (admin API, NOT on the load balancer)
+                                                admin-web       (admin console: nginx + React)
+                                                grafana         (dashboards over AMP)
+                                                + a Prometheus agent sidecar in every API task
+                                              Aurora MySQL · ElastiCache Redis · S3 (encrypted)
+
+ Admins → admin load balancer ─┬─ admin.&lt;domain&gt;    → admin-web
+         (public, step 13.2)   └─ grafana.&lt;domain&gt;  → grafana
+
+ Created by hand: GoDaddy DNS → SES identity + SMTP user (step 5) · Amplify custom domain (step 12)
+                  · ACM certificate for admin./grafana. + 3 records (step 13.2). No WAF.
+
+ Outbound only: private subnets → ONE NAT gateway → internet gateway (image pulls, logs,
+                secrets, SES, S3, AMP). No VPC endpoints.
+
+ Metrics: every API task → 127.0.0.1:8000/metrics → Prometheus agent → Amazon Managed
+          Prometheus (SigV4, task role) → Grafana.
+
+ You (admin) ── scripts/admin-tunnel.sh ── AWS Session Manager ── tiny private server ── admin-web</pre>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Part</th><th>Where it runs</th><th>How you reach it</th></tr></thead>
+          <tbody>
+            <tr><td><strong>User website</strong></td><td>Amplify (the only Amplify app)</td><td>Amplify URL, then your own domain (step 12)</td></tr>
+            <tr><td>User / document / content APIs</td><td>ECS containers</td><td>through the website's <code>/api/*</code></td></tr>
+            <tr><td><strong>Admin console</strong></td><td>ECS container <code>admin-web</code></td><td>tunnel → <code>localhost:8443</code>, or <code>https://admin.&lt;domain&gt;</code> after 13.2</td></tr>
+            <tr><td>Admin API</td><td>ECS container <code>admin-service</code></td><td>only from <code>admin-web</code></td></tr>
+            <tr><td><strong>Grafana</strong></td><td>ECS container <code>grafana</code></td><td>tunnel → <code>localhost:8443/grafana/</code>, or <code>https://grafana.&lt;domain&gt;/grafana/</code></td></tr>
+            <tr><td>Prometheus</td><td>sidecar in every API task</td><td>remote-writes to Amazon Managed Prometheus, seen in Grafana</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        <strong>Scaling:</strong> every service runs one task while quiet. ECS adds another as soon as
+        average CPU passes 70% (or memory 80%) and removes one after five quiet minutes, up to
+        <strong>4 tasks per service</strong>. API services take Spot first, then on-demand;
+        <code>admin-service</code> stays on-demand so the console never loses its only task.
+      </p>
+      <p>
+        <strong>The first boot creates the database.</strong> <code>backend/mysql.sql</code> is copied
+        into every API image as <code>/srv/schema.sql</code>. The first task that reaches Aurora
+        applies it (45 tables plus seed content, plans and admin roles) under a MySQL advisory lock
+        and writes a <code>schema_ready</code> marker. There is no migration image, no migration task
+        and no <code>run-migrations.sh</code>. Services connect as the cluster's <strong>master
+        user</strong>, whose password is the RDS-managed secret.
+      </p>
+      <p>
+        <strong>No CloudFront distribution of your own.</strong> Amplify serves the site and proxies
+        <code>/api/*</code> to the HTTP API, so website and API share one origin — first-party
+        cookies, no CORS, no mixed content. There is no WAF to pay for.
+      </p>
+      <p>
+        <strong>Rough cost:</strong> ≈ USD 439/month (≈ 0.60/hour) with the shipped settings — Aurora
+        ≈ 215, Fargate ≈ 104, load balancer + NAT + public IPv4 ≈ 62, Redis/bastion/storage/keys/
+        alarms/logs ≈ 58. A second Aurora instance adds ≈ 215/month, and step 13.2 adds ≈ 25/month —
+        leave <code>admin_ingress_domain = ""</code> to skip it. <code>COST.md</code> breaks it down;
+        use Appendix C's cheaper settings and <strong>delete everything when you stop</strong>.
+      </p>
+      <p class="muted">
+        Terraform is checked with <code>fmt</code>/<code>validate</code> and the resource graph, but
+        has not been applied where these files were written — the first plan may still show a small
+        error. That is why step 9 runs plan before apply.
+      </p>
+    </section>
+
+    <!-- ======================= 1 ======================= -->
+    <section class="step" id="s1">
+      <h2><span class="num">1</span> Install the tools</h2>
+      <p class="lead">AWS CLI v2, Session Manager plugin, Terraform 1.10+, Docker Desktop, jq, git, Node.js 20+, GitHub CLI.</p>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Tool</th><th>Windows (PowerShell, then reopen the terminal)</th><th>macOS / Ubuntu</th></tr></thead>
+          <tbody>
+            <tr><td>AWS CLI</td><td><code>winget install Amazon.AWSCLI</code></td><td><code>brew install awscli</code> / AWS website</td></tr>
+            <tr><td>Terraform</td><td><code>winget install Hashicorp.Terraform</code></td><td><code>brew install terraform</code></td></tr>
+            <tr><td>Docker Desktop</td><td><code>winget install Docker.DockerDesktop</code> (then start it)</td><td>Docker website</td></tr>
+            <tr><td>jq</td><td><code>winget install jqlang.jq</code></td><td><code>brew install jq</code> / <code>sudo apt install jq</code></td></tr>
+            <tr><td>Git</td><td><code>winget install Git.Git</code></td><td><code>brew install git</code></td></tr>
+            <tr><td>Node.js</td><td><code>winget install OpenJS.NodeJS.LTS</code></td><td><code>brew install node</code></td></tr>
+            <tr><td>GitHub CLI</td><td><code>winget install GitHub.cli</code></td><td><code>brew install gh</code></td></tr>
+            <tr><td><strong>Session Manager plugin</strong></td><td>run <code>SessionManagerPluginSetup.exe</code> from the AWS download page</td><td><code>brew install --cask session-manager-plugin</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — every tool answers</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws --version &amp;&amp; terraform -version &amp;&amp; docker --version &amp;&amp; jq --version &amp;&amp; gh --version &amp;&amp; node --version
+session-manager-plugin          <span class="c"># prints "The Session Manager plugin was installed successfully..."</span>
+docker info --format '{{.ServerVersion}}'</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>every version prints, and Docker prints a server version (not
+      "cannot connect") — that means Docker Desktop is running. If <code>jq</code> says "not recognized",
+      you are in PowerShell: open Git Bash.</span></p>
+    </section>
+
+    <!-- ======================= 2 ======================= -->
+    <section class="step" id="s2">
+      <h2><span class="num">2</span> Create an AWS admin user and log in</h2>
+      <ol>
+        <li>Console → <strong>IAM → Users → Create user</strong> → name <code>my-admin</code>.</li>
+        <li><strong>Attach policies directly</strong> → tick <strong>AdministratorAccess</strong> → create.</li>
+        <li>Open the user → <strong>Security credentials → Create access key → Command Line Interface (CLI)</strong>. Copy both values (shown once).</li>
+        <li>In Git Bash, configure and confirm:</li>
+      </ol>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> configure and confirm</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws configure
+<span class="c"># AWS Access Key ID:     AKIA................</span>
+<span class="c"># AWS Secret Access Key: ****************************************</span>
+<span class="c"># Default region name:   ap-south-1</span>
+<span class="c"># Default output format: json</span>
+
+aws sts get-caller-identity</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>the output shows your 12-digit <code>Account</code> and
+      <code>arn:aws:iam::…:user/my-admin</code>. Wrong user or a <code>403</code> here breaks every later step.</span></p>
+    </section>
+
+    <!-- ======================= 3 ======================= -->
+    <section class="step" id="s3">
+      <h2><span class="num">3</span> Put the project in GitHub</h2>
+      <div class="code">
+        <div class="label"><span class="d">$</span> init, commit, push</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd "/d/Docvault-production (1)/docvault"   <span class="c"># your folder (keep quotes if it has spaces)</span>
+gh auth login                                  <span class="c"># GitHub.com → HTTPS → login with browser</span>
+git init -b main                               <span class="c"># skip if already a repo with a commit</span>
+git add -A &amp;&amp; git commit -m "Initial commit"
+gh repo create YOUR-USERNAME/docvault-old --private --source=. --push</pre>
+      </div>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>The folder must be a git repo with at least one commit</b>
+          <p>The scripts use the git commit id as the image tag. No commit means no image tag in step 8.</p>
+        </div>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span><code>git rev-parse --short=12 HEAD</code> prints 12 characters, and
+      <code>gh repo view --json visibility</code> says <code>PRIVATE</code> with default branch <code>main</code>.</span></p>
+    </section>
+
+    <!-- ======================= 4 ======================= -->
+    <section class="step" id="s4">
+      <h2><span class="num">4</span> Choose your settings</h2>
+      <p>The template is <code>iac/terraform.tfvars.example</code>. Copy it, then change only the two email lines.</p>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> create the settings file</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac
+cp terraform.tfvars.example terraform.tfvars</pre>
+      </div>
+
+      <div class="code">
+        <div class="label"><span class="d">›</span> iac/terraform.tfvars</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>alarm_email    = "you@gmail.com"                <span class="c"># gets alarm emails</span>
+admin_email    = "you@gmail.com"                <span class="c"># = your admin LOGIN, and the fallback sender</span>
+ses_from_email = "no-reply@&lt;domain&gt;"            <span class="c"># sender on the domain you verify in step 5</span>
+support_email  = "support@&lt;domain&gt;"             <span class="c"># reply-to shown to users</span>
+app_public_url = ""                             <span class="c"># filled in at step 12, once the domain answers</span>
+image_tag      = "bootstrap"</pre>
+      </div>
+
+      <p>
+        Leave <code>smtp_username</code> and <code>smtp_password</code> empty for now — step 5 fills
+        them in <strong>before</strong> the first apply, otherwise the tasks boot without email.
+      </p>
+      <p class="muted">
+        Terraform generates the JWT secret, document encryption key, admin bootstrap password, Redis
+        auth token and Grafana password into Secrets Manager. Amazon SES is the exception: created by
+        hand in step 5, and its two SMTP values are the only credentials that belong in
+        <code>terraform.tfvars</code>. That file is git-ignored — never commit it.
+      </p>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> the database version must exist in your region</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws rds describe-db-engine-versions --engine aurora-mysql \
+  --query 'DBEngineVersions[?starts_with(EngineVersion,`8.0.mysql_aurora.3`)].EngineVersion' --output text
+grep '^aurora_engine_version' iac/variables.tf</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>both emails are real, both <code>smtp_</code> lines are still empty,
+      and the version in <code>variables.tf</code> appears in the RDS list — if it does not, put one that does
+      there.</span></p>
+    </section>
+
+    <!-- ======================= 5 ======================= -->
+    <section class="step" id="s5">
+      <h2><span class="num">5</span> Email: Amazon SES, created by hand</h2>
+      <p class="lead">
+        Sign-in codes, password resets and document-expiry reminders go out through SES over SMTP on
+        port 587. Everything below is in the console, region <code>ap-south-1</code> (Mumbai).
+      </p>
+      <p class="muted">
+        SES is deliberately not in Terraform: the DNS records it needs live at GoDaddy, where Terraform
+        cannot write, and the SMTP password is shown exactly once and can never be read back. You create
+        it once here; Terraform only stores the two values you copy out of it.
+      </p>
+
+      <h3>5.1 Is a subdomain required? — no</h3>
+      <p>No new domain or subdomain has to be bought or delegated. Three names are involved:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Name</th><th>What it is</th><th>In this setup</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Identity</strong></td><td>what SES verifies and signs with DKIM</td><td><code>&lt;domain&gt;</code> (the apex)</td></tr>
+            <tr><td><strong>MAIL FROM</strong></td><td>envelope sender used for bounces, where SPF passes</td><td><code>bounce.&lt;domain&gt;</code></td></tr>
+            <tr><td><strong>DMARC</strong></td><td>policy for forged mail</td><td><code>_dmarc.&lt;domain&gt;</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">
+        <code>bounce.</code> already gives you the isolation people mean by "use a subdomain", while
+        users see the clean address <code>no-reply@&lt;domain&gt;</code>. A subdomain identity
+        (<code>mail.&lt;domain&gt;</code>) is only worth it if the same domain also sends marketing —
+        then every record below moves one level down and only <code>ses_from_email</code> changes.
+      </p>
+
+      <h3>5.2 Verify the domain</h3>
+      <ol>
+        <li><strong>SES → Identities → Create identity</strong>.</li>
+        <li>Type <strong>Domain</strong>, name <code>&lt;domain&gt;</code>, leave <strong>Easy DKIM</strong> on (<code>RSA_2048</code>) → create.</li>
+        <li>Open the identity: <strong>Authentication</strong> lists three DKIM CNAMEs; the summary shows the verification TXT (<code>_amazonses</code>). Copy all four.</li>
+        <li><strong>Custom MAIL FROM domain → Edit</strong> → <code>bounce.&lt;domain&gt;</code>, behaviour on MX failure
+            <em>Use default MAIL FROM domain</em> → Save.</li>
+      </ol>
+
+      <h3>5.3 Add the records at GoDaddy</h3>
+      <p>GoDaddy → <em>Domains → DNS → Add New Record</em>. GoDaddy appends the domain itself, so type only the short label. TTL <code>600</code>.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Purpose</th><th>Type</th><th>Name</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Domain verification</td><td><code>TXT</code></td><td><code>_amazonses</code></td><td>the 43-character token SES shows</td></tr>
+            <tr><td>DKIM #1</td><td><code>CNAME</code></td><td><code>&lt;token1&gt;._domainkey</code></td><td><code>&lt;token1&gt;.dkim.amazonses.com</code></td></tr>
+            <tr><td>DKIM #2</td><td><code>CNAME</code></td><td><code>&lt;token2&gt;._domainkey</code></td><td><code>&lt;token2&gt;.dkim.amazonses.com</code></td></tr>
+            <tr><td>DKIM #3</td><td><code>CNAME</code></td><td><code>&lt;token3&gt;._domainkey</code></td><td><code>&lt;token3&gt;.dkim.amazonses.com</code></td></tr>
+            <tr><td>Bounce MX</td><td><code>MX</code></td><td><code>bounce</code></td><td>priority <code>10</code>, value <code>feedback-smtp.ap-south-1.amazonses.com</code></td></tr>
+            <tr><td>Bounce SPF</td><td><code>TXT</code></td><td><code>bounce</code></td><td><code>v=spf1 include:amazonses.com ~all</code></td></tr>
+            <tr><td>DMARC</td><td><code>TXT</code></td><td><code>_dmarc</code></td><td><code>v=DMARC1; p=none; rua=mailto:dmarc@&lt;domain&gt;; adkim=r; aspf=r</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>The MX has <strong>two fields</strong>: priority <code>10</code> and the value. Putting <code>10 …</code> in the value field makes SES report MAIL FROM as unverified.</li>
+        <li>Keep the <code>_amazonses</code> token as one string — GoDaddy must not split it — and no quotes.</li>
+        <li>If a record with that name already exists (GoDaddy pre-creates <code>_dmarc</code> on newer domains), <strong>edit</strong> it instead of adding a second one.</li>
+        <li>Do <strong>not</strong> add an SPF record at the apex. SPF is evaluated on the MAIL FROM domain, and a wrong apex SPF breaks every other sender on the domain.</li>
+        <li>DMARC starts at <code>p=none</code>. After a week or two of clean reports, move it to <code>p=quarantine</code> — DKIM is aligned, so that is safe.</li>
+        <li><code>dmarc@&lt;domain&gt;</code> must accept mail: a GoDaddy forwarding rule to your inbox is enough.</li>
+      </ul>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — records and AWS status</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>D=&lt;domain&gt;
+dig +short TXT _amazonses.$D
+dig +short CNAME &lt;token1&gt;._domainkey.$D
+dig +short MX bounce.$D
+dig +short TXT _dmarc.$D
+aws ses get-identity-verification-attributes --identities $D \
+  --query 'VerificationAttributes.*.VerificationStatus' --output text        <span class="c"># Success</span>
+aws ses get-identity-dkim-attributes --identities $D \
+  --query 'DkimAttributes.*.DkimVerificationStatus' --output text            <span class="c"># SUCCESS</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>every <code>dig</code> line prints a value, then <code>Success</code> and
+      <code>SUCCESS</code>. Verification takes minutes and can take up to 72 hours; only email waits for it —
+      steps 6 to 11 work either way.</span></p>
+
+      <h3>5.4 Leave the sandbox</h3>
+      <p>
+        New accounts can only send to verified addresses (200/day). <strong>SES → Account dashboard →
+        Request production access</strong>: type <em>Transactional</em>, website
+        <code>https://www.&lt;domain&gt;</code>, and describe it as sign-in codes, password resets and
+        expiry reminders to users who signed up themselves — no marketing, bounces and complaints
+        watched. Approval is usually minutes to a day. While you wait, add <code>admin_email</code> as a
+        verified <strong>Email address</strong> identity so you receive mail in the sandbox.
+      </p>
+
+      <h3>5.5 Create the SMTP credentials</h3>
+      <p>
+        <strong>SES → SMTP settings → Create SMTP credentials</strong> → IAM user name
+        <code>docvault-prod-ses-smtp</code> → Create user. AWS shows the endpoint, username and
+        password once — <strong>download the CSV</strong>, then put the two values in
+        <code>iac/terraform.tfvars</code>:
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">›</span> iac/terraform.tfvars</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>smtp_username = "AKIA..."
+smtp_password = "B..."</pre>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">$</span> test the pair before touching Terraform</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>python - &lt;&lt;'PY'
+import smtplib
+s = smtplib.SMTP("email-smtp.ap-south-1.amazonaws.com", 587, timeout=20)
+s.starttls()
+s.login("AKIA...", "B...")                <span class="c"># the two values above</span>
+s.sendmail("no-reply@&lt;domain&gt;", "you@example.com",
+           "Subject: DocVault SES test\n\nIf you read this, SMTP works.")
+print("sent")
+PY</pre>
+      </div>
+      <ul>
+        <li><code>SMTPAuthenticationError</code> → the pair is wrong. These are <strong>not</strong> an access key + secret, and they are per region.</li>
+        <li><code>MessageRejected: Email address is not verified</code> → still in the sandbox and this recipient is not verified (5.4).</li>
+      </ul>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>the script prints <code>sent</code> and the mail arrives. Also check the SMTP user
+      exists: <code>aws iam get-user --user-name docvault-prod-ses-smtp</code>.</span></p>
+
+      <h3>5.6 What Terraform does with them</h3>
+      <p>
+        The apply in step 9 writes the pair into the secret <code>docvault/prod/smtp</code>; task
+        definitions read <code>SMTP_USERNAME</code> / <code>SMTP_PASSWORD</code> from it
+        (<code>valueFrom</code>), so no password ever appears in a task definition. To rotate later:
+        create a second SMTP user, put the new pair in <code>terraform.tfvars</code>, apply, run
+        <strong>Deploy backend</strong>, then delete the old IAM user.
+      </p>
+      <p class="muted">
+        There is no <code>terraform import</code> for SES by design: the identity, DKIM tokens and IAM
+        user live outside Terraform because their records live at GoDaddy, and the SMTP password cannot
+        be imported at all. The rule: <strong>SES is hand-made, only its two credentials are Terraform
+        input</strong> — like any other API key. The tasks reach SES on port 587 out through the NAT
+        gateway, so email needs no security group rule and no VPC endpoint.
+      </p>
+    </section>
+
+    <!-- ======================= 6 ======================= -->
+    <section class="step" id="s6">
+      <h2><span class="num">6</span> Create the Terraform state bucket (one time)</h2>
+      <div class="code">
+        <div class="label"><span class="d">$</span> state bucket</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac/backend
+terraform init
+terraform apply                      <span class="c"># type: yes</span>
+terraform output -raw state_bucket_name    <span class="c"># docvault-terraform-state-123456789012</span>
+cd ../..</pre>
+      </div>
+      <p>Write down the bucket name — step 7 and step 14 need it.</p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>B=docvault-terraform-state-$(aws sts get-caller-identity --query Account --output text)
+aws s3api head-bucket --bucket $B &amp;&amp; echo "bucket ok"
+aws s3api get-bucket-versioning --bucket $B --query Status --output text        <span class="c"># Enabled</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span><code>bucket ok</code> and <code>Enabled</code>. A <code>404</code> means the
+      name is wrong (it must match the account the bucket was created in).</span></p>
+    </section>
+
+    <!-- ======================= 7 ======================= -->
+    <section class="step" id="s7">
+      <h2><span class="num">7</span> Create the image registries (phase A)</h2>
+      <p>Containers need images, and images need a registry first.</p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> init with your bucket, then create the registries</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac
+terraform init -backend-config="bucket=docvault-terraform-state-123456789012"   <span class="c"># YOUR bucket</span>
+terraform apply -var-file=terraform.tfvars -target=module.ecr                   <span class="c"># type: yes</span>
+cd ..</pre>
+      </div>
+      <div class="note info">
+        <span class="ico">●</span>
+        <div>
+          <b>"Warning: Applied changes may be incomplete … -target" is normal</b>
+          <p>Only the registries and the KMS key that encrypts them were created on purpose. Not an error.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — seven registries</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws ecr describe-repositories --query 'repositories[].repositoryName' --output text | tr '\t' '\n' | sort</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>seven names: <code>docvault/user-service</code>,
+      <code>document-service</code>, <code>content-service</code>, <code>admin-service</code>,
+      <code>admin-web</code>, <code>grafana</code>, <code>prometheus</code>.</span></p>
+    </section>
+
+    <!-- ======================= 8 ======================= -->
+    <section class="step" id="s8">
+      <h2><span class="num">8</span> Build and upload all images <span class="pill req">10–20 min</span></h2>
+      <p>This builds <strong>7 images</strong>: the 4 API services, <code>admin-web</code>, <code>grafana</code>, and the Prometheus agent sidecar.</p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> build and push</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>TAG=$(scripts/bootstrap-images.sh | tail -1)
+echo $TAG                       <span class="c"># a1b2c3d4e5f6</span></pre>
+      </div>
+      <p>You can run it again safely — images already uploaded are skipped.</p>
+      <p class="muted">
+        New terminal later? <code>TAG</code> is gone. Get it back with
+        <code>TAG=$(git rev-parse --short=12 HEAD)</code> or, after step 9,
+        <code>TAG=$(grep '^image_tag' iac/terraform.tfvars | cut -d'"' -f2)</code>.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — every image is in ECR for this tag</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>for r in user-service document-service content-service admin-service admin-web grafana prometheus; do
+  printf '%-18s %s\n' "$r" "$(aws ecr describe-images --repository-name docvault/$r \
+    --image-ids imageTag=$TAG --query 'imageDetails[0].imagePushedAt' --output text 2&gt;/dev/null || echo MISSING)"
+done</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>a timestamp on all seven lines. <code>MISSING</code> means that image was never
+      built for this tag — re-run <code>scripts/bootstrap-images.sh</code>.</span></p>
+    </section>
+
+    <!-- ======================= 9 ======================= -->
+    <section class="step" id="s9">
+      <h2><span class="num">9</span> Build everything else (phase B) <span class="pill req">25–35 min</span></h2>
+      <div class="code">
+        <div class="label"><span class="d">$</span> plan first — always</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac
+terraform fmt -recursive ../ &gt;/dev/null          <span class="c"># tidies formatting (optional)</span>
+terraform plan -var-file=terraform.tfvars -var image_tag=$TAG -out=tfplan</pre>
+      </div>
+      <p>The last lines should say <code>Plan: NN to add, 0 to change, 0 to destroy.</code></p>
+      <p>The plan contains the VPC, one internet gateway, two public subnets and one NAT gateway, the private subnets, Aurora, Redis, the internal load balancer, the HTTP API + VPC link, the ECS cluster and services, the Prometheus sidecar in every API task, the Amazon Managed Prometheus workspace, Grafana, Amplify and the bastion.</p>
+      <p class="muted">
+        It does <strong>not</strong> contain CloudFront, WAF, VPC endpoints, SES or anything in
+        <code>us-east-1</code>. If it does, you are on an older copy of <code>iac/</code>. No
+        certificate is ever in the plan — ACM certificates are hand-made (13.2). If
+        <code>admin_ingress_domain</code> and <code>admin_ingress_certificate_arn</code> are both set,
+        the plan also has the second (public) admin load balancer, its two target groups, the HTTPS
+        listener and the <code>:80</code> redirect; with either empty, none of it is created.
+      </p>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> apply, then record the tag</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>terraform apply tfplan   <span class="c"># or: terraform apply -parallelism=2 tfplan</span>
+cd ../..
+sed -i "s/^image_tag .*/image_tag = \"$TAG\"/" iac/terraform.tfvars
+git add -A &amp;&amp; git commit -m "Set image tag" &amp;&amp; git push</pre>
+      </div>
+      <p class="muted">On macOS use <code>sed -i ''</code> instead of <code>sed -i</code>.</p>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>While it runs</b>
+          <p>Do <strong>not</strong> press Ctrl+C, do not open a second terminal running Terraform, and keep
+          the laptop awake. Aurora alone takes ~11 minutes; the NAT gateway adds ~2.</p>
+        </div>
+      </div>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — the resources exist</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws ec2 describe-vpcs --filters Name=tag:Name,Values=docvault-prod-vpc --query 'Vpcs[0].VpcId' --output text
+aws rds describe-db-clusters --db-cluster-identifier docvault-prod-db \
+  --query 'DBClusters[0].[Status,EngineVersion]' --output text        <span class="c"># available 8.0.mysql_aurora.3.x</span>
+aws elasticache describe-replication-groups --replication-group-id docvault-prod-redis \
+  --query 'ReplicationGroups[0].Status' --output text                 <span class="c"># available</span>
+aws ecs describe-clusters --clusters docvault-prod-cluster \
+  --query 'clusters[0].[status,activeServicesCount]' --output text    <span class="c"># ACTIVE 6</span>
+aws elbv2 describe-load-balancers --names docvault-prod-alb \
+  --query 'LoadBalancers[0].[State.Code,Scheme]' --output text        <span class="c"># active internal</span>
+aws amplify list-apps --query "apps[?name=='docvault-prod-web'].[appId,defaultDomain]" --output text
+(cd iac &amp;&amp; terraform output -raw app_url)</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span><code>vpc-…</code>, <code>available</code>, <code>available</code>,
+      <code>ACTIVE 6</code>, <code>active internal</code>, the Amplify app id + domain, and the site URL.
+      In the console, <strong>ECS → Clusters → docvault-prod-cluster</strong> shows 6 services; some may say
+      failing/restarting for the first minute, which is normal.</span></p>
+
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>A service cannot pull its image</b>
+          <p>The tasks are not reaching the internet. Check <strong>VPC → Route tables →
+          docvault-prod-private</strong> has <code>0.0.0.0/0</code> to the NAT gateway, and
+          <strong>VPC → NAT gateways</strong> shows it <em>Available</em>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 10 ======================= -->
+    <section class="step" id="s10">
+      <h2><span class="num">10</span> Start everything</h2>
+      <p class="lead">
+        There is no migration task, no <code>db-migrate</code> image and no
+        <code>run-migrations.sh</code>. The first task that reaches Aurora applies
+        <code>/srv/schema.sql</code>, records a <code>schema_ready</code> marker, and every later task
+        finds it already there. A MySQL advisory lock keeps simultaneous tasks from racing.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> roll all six services</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>for s in user-service document-service content-service admin-service admin-web grafana; do
+  scripts/deploy-service.sh $s $TAG
+done
+<span class="c"># each ends with: &lt;service&gt; is healthy on a1b2c3d4e5f6</span></pre>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">$</span> watch the first boot</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws logs tail /docvault/prod/admin-service --since 10m --follow
+<span class="c"># database schema applied (NNN statements)</span>
+<span class="c"># admin bootstrap complete</span></pre>
+      </div>
+      <p class="muted">
+        <code>admin-service</code> bootstraps in a background thread and retries every 10 s, so a slow
+        database never puts the task in a restart loop (<code>/healthz</code> answers immediately,
+        <code>/health</code> reports the database state). Services connect with the cluster's master
+        user <code>dbadmin</code>, whose password is the RDS-managed secret — there is no second
+        database user to create. Restoring your own dump? Do it before or after, whenever — the
+        bootstrap only creates what is missing and never overwrites data.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — six services, schema, admin</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws ecs describe-services --cluster docvault-prod-cluster \
+  --services user-service document-service content-service admin-service admin-web grafana \
+  --query 'services[].[serviceName,runningCount,desiredCount,deployments[0].rolloutState]' --output text
+aws logs filter-log-events --log-group-name /docvault/prod/admin-service \
+  --filter-pattern schema --limit 1 --query 'events[0].message' --output text
+aws logs filter-log-events --log-group-name /docvault/prod/admin-service \
+  --filter-pattern bootstrap --limit 1 --query 'events[0].message' --output text</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>six rows with <code>running = desired</code> and
+      <code>rolloutState = COMPLETED</code>, plus <code>database schema applied (NNN statements)</code> and
+      <code>admin bootstrap complete</code>.</span></p>
+    </section>
+
+    <!-- ======================= 11 ======================= -->
+    <section class="step" id="s11">
+      <h2><span class="num">11</span> Publish the website (Amplify)</h2>
+      <div class="code">
+        <div class="label"><span class="d">$</span> build, upload, smoke-test</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>APP=$(cd iac &amp;&amp; terraform output -raw app_url)
+echo $APP                       <span class="c"># https://main.d1234abcd.amplifyapp.com</span>
+
+(cd frontend &amp;&amp; npm ci &amp;&amp; npm run build)
+scripts/deploy-frontend.sh frontend/dist first
+scripts/smoke-test.sh "$APP"
+<span class="c"># ok SPA index (200) · ok content-service via API (200) · ok user-service via API (200)</span>
+<span class="c"># ok admin API is NOT public (403) · smoke test passed</span></pre>
+      </div>
+      <p>
+        The <code>/api/*</code> calls in the smoke test prove the Amplify rewrite reaches API Gateway,
+        which reaches the internal load balancer. Open <code>$APP</code>: you see the DocVault home page.
+      </p>
+      <p class="muted">
+        Only the user website is on Amplify — the admin console was already deployed in step 10 as a
+        container. The site answers on the Amplify URL for now; step 12 gives it your domain.
+      </p>
+      <div class="pass"><span class="tick">✔ Pass =</span><span><code>smoke test passed</code>, and the browser shows the home page on the
+      Amplify URL. This is the prerequisite for step 12 — the domain screen only lists environments that
+      have deployed once.</span></div>
+    </section>
+
+    <!-- ======================= 12 ======================= -->
+    <section class="step" id="s12">
+      <h2><span class="num">12</span> Connect your domain to the website</h2>
+      <p class="lead">
+        The website runs on the Amplify app from step 11. Amplify issues and renews its own certificate,
+        so nothing is created in AWS here: you point DNS at Amplify and it takes over.
+      </p>
+
+      <div class="note info">
+        <span class="ico">●</span>
+        <div>
+          <b>Prerequisite</b>
+          <p><strong>Amplify → Hosting → Deployments</strong> shows branch <code>main</code> with a
+          <strong>SUCCEED</strong> deployment.</p>
+        </div>
+      </div>
+
+      <h3>12.0 Pre-flight: five checks in the GoDaddy panel</h3>
+      <p class="muted">Every domain problem in this guide is one of these five. Check them before adding anything.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>#</th><th>Check</th><th>How</th><th>Must be</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>The zone really is at GoDaddy</td><td><code>dig +short NS &lt;domain&gt;</code></td><td><code>ns…domaincontrol.com</code>. Another provider means their panel is where records go.</td></tr>
+            <tr><td>2</td><td>No parked/website record on <code>www</code></td><td>GoDaddy DNS list</td><td>nothing at <code>www</code> (delete the parked <code>CNAME</code>/<code>A</code>)</td></tr>
+            <tr><td>3</td><td>No wildcard record</td><td>no row with name <code>*</code></td><td>A <code>*</code> answers for names you never made and hides the real error</td></tr>
+            <tr><td>4</td><td>Nothing on <code>admin</code> / <code>grafana</code></td><td>GoDaddy DNS list</td><td>empty — a <code>CNAME</code> cannot share its name</td></tr>
+            <tr><td>5</td><td>TTL of new records</td><td>the TTL field</td><td><code>600</code> while setting up, so a typo fixes in 10 minutes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>And two rules for the whole domain:</p>
+      <ul>
+        <li><strong>Only one <code>v=spf1</code> TXT per name.</strong> If GoDaddy already has one at the apex, never add a second anywhere.</li>
+        <li><strong>GoDaddy forwarding is only for apex → <code>www</code></strong>, and its dialog has a
+            <strong>"Forward www"</strong> tick box that is <strong>on by default</strong>: untick it, or GoDaddy
+            replaces the Amplify <code>www</code> CNAME and the site stops loading. This one setting causes most
+            "Amplify never becomes Available" reports.</li>
+      </ul>
+
+      <h3>12.1 Why <code>www</code> and not the bare domain</h3>
+      <p>
+        DNS does not allow a <code>CNAME</code> at the zone apex, and GoDaddy has no ALIAS/ANAME or CNAME
+        flattening. Amplify only gives a <code>CNAME</code> target, so:
+      </p>
+      <ul>
+        <li><strong><code>www.&lt;domain&gt;</code></strong> is the site — <code>CNAME</code> → Amplify/CloudFront.</li>
+        <li><strong><code>&lt;domain&gt;</code></strong> redirects permanently to <code>https://www.&lt;domain&gt;</code> (GoDaddy forwarding).</li>
+      </ul>
+      <p class="muted">
+        That is the standard GoDaddy setup and the address <code>app_public_url</code> uses. The
+        alternative — moving DNS to Route 53 for ALIAS support — is not needed, and it would move the SES
+        records of step 5 as well.
+      </p>
+
+      <h3>12.2 Add the domain in Amplify</h3>
+      <ol>
+        <li><strong>AWS Amplify</strong> → app <code>docvault-prod-web</code> → <em>Hosting → Custom domains → Add domain</em>.</li>
+        <li>Enter <code>&lt;domain&gt;</code> → <em>Select domain</em>. Amplify sees no Route 53 zone and asks how
+            DNS is managed: choose <strong>Manually managed (external DNS)</strong> → <em>Configure domain</em>.</li>
+        <li>Keep <strong><code>www</code></strong> ticked and <strong>untick the bare domain</strong> (it cannot
+            validate at GoDaddy; the redirect covers it) → <em>Save</em>.</li>
+        <li>Amplify lists the records to create — copy them, never guess:
+          <ul>
+            <li><code>_&lt;hash&gt;</code> → CNAME <code>_&lt;hash&gt;.acm-validations.aws</code> (certificate)</li>
+            <li><code>www</code> → CNAME <code>dxxxxxxxx.cloudfront.net</code> (traffic)</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h3>12.3 Add them at GoDaddy</h3>
+      <p>GoDaddy → <em>Domains → DNS</em>:</p>
+      <ol>
+        <li><strong>Delete</strong> the default <code>www</code> record pointing at the parked page, otherwise
+            GoDaddy keeps answering for <code>www</code> and Amplify never takes over.</li>
+        <li><strong>Add New Record → CNAME</strong>: name <code>_&lt;hash&gt;</code> (label only — GoDaddy appends
+            the domain), value <code>_&lt;hash&gt;.acm-validations.aws</code>.</li>
+        <li><strong>Add New Record → CNAME</strong>: name <code>www</code>, value the CloudFront host from Amplify
+            (no <code>https://</code>, no trailing dot).</li>
+        <li><strong>Apex redirect:</strong> <em>Domain settings → Forwarding → Add forwarding</em> →
+            <code>https://www.&lt;domain&gt;</code>, <strong>Permanent (301)</strong>, <strong>Forward only</strong>,
+            and <strong>untick "Forward www"</strong>. The dialog writes an <code>A</code> record at the apex — that
+            is expected, and it must be the only record at <code>@</code>.</li>
+      </ol>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>Disconnect the Website Builder / parked page</b>
+          <p>Deleting the record is not enough. While the builder is active it recreates the
+          <code>www</code> record, and the site flips between Amplify and the parked page.</p>
+        </div>
+      </div>
+      <p>Wait for Amplify to move from <em>Pending verification</em> to <strong>Available</strong> (10–30 minutes, sometimes hours), then check:</p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — DNS, HTTPS, API on the same origin</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>D=&lt;domain&gt;
+dig +short CNAME www.$D                 <span class="c"># dxxx.cloudfront.net</span>
+dig +short CNAME _&lt;hash&gt;.$D             <span class="c"># _&lt;hash&gt;.acm-validations.aws</span>
+curl -sI https://www.$D | head -1       <span class="c"># HTTP/2 200</span>
+curl -sI http://$D | grep -i '^location'  <span class="c"># https://www.$D/</span>
+curl -s -o /dev/null -w '%{http_code}\n' https://www.$D/api/content/navigation   <span class="c"># 200</span>
+aws amplify get-domain-association \
+  --app-id $(cd iac &amp;&amp; terraform output -raw amplify_app_id) \
+  --domain-name $D --query 'domainAssociation.domainStatus' --output text         <span class="c"># AVAILABLE</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>both CNAMEs answer, <code>HTTP/2 200</code>, the apex redirects to
+      <code>https://www.</code>, <code>/api/content/navigation</code> prints <code>200</code> (the rewrite still
+      reaches API Gateway under the new host), and Amplify says <code>AVAILABLE</code>.</span></p>
+
+      <h3>12.4 Tell the application its public address</h3>
+      <p>
+        <strong>One base URL, five readers.</strong> <code>app_public_url</code> is the only place the
+        site's public address is defined, and everything that builds a link reads it — a typo shows up in
+        all five at once, which is why Terraform refuses a value without a scheme.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Reader</th><th>How it gets the value</th><th>What breaks if it is wrong</th></tr></thead>
+          <tbody>
+            <tr><td>Email links (sign-in, reset, expiry)</td><td><code>FRONTEND_BASE_URL</code> in the task definition</td><td>every link in every email points at the wrong host</td></tr>
+            <tr><td>CORS on the four APIs</td><td><code>CORS_ORIGINS</code></td><td>browser calls from the real site are refused</td></tr>
+            <tr><td>Admin console "open site"</td><td><code>PUBLIC_APP_URL</code>, baked as <code>__PUBLIC_APP_URL__</code></td><td>the console's links go to a dead address</td></tr>
+            <tr><td>The deploy/rollback workflows</td><td>SSM <code>/docvault/prod/urls/app</code></td><td>the smoke test checks a host that does not answer → the pipeline fails and rolls back</td></tr>
+            <tr><td>Emails' reply-to</td><td><code>support_email</code></td><td>replies bounce</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">›</span> iac/terraform.tfvars</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>app_public_url = "https://www.&lt;domain&gt;"   <span class="c"># scheme included; no path</span></pre>
+      </div>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>Set it only after 12.3 passes</b>
+          <p>The deploy workflows smoke-test exactly this URL (<code>/</code>, <code>/api/content/navigation</code>,
+          <code>/api/auth/me</code>, and a 403 on <code>/api/admin/*</code>). A domain that still shows a parked
+          page or a certificate error fails every deploy from then on — with an automatic rollback, which is
+          confusing because the code was fine.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">$</span> apply, then roll the tasks</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac &amp;&amp; terraform apply -var-file=terraform.tfvars &amp;&amp; cd ..
+<span class="c"># terraform.tfvars already holds the current image_tag from step 9, so no $TAG is needed</span>
+<span class="c"># then: Actions → Deploy backend → Run workflow   (it smoke-tests the release)</span>
+<span class="c"># also run Deploy website once so its own check uses the new host</span></pre>
+      </div>
+      <p class="muted">
+        The ECS services deliberately ignore <code>task_definition</code> changes (CI owns the running
+        revision), so the running tasks only pick up <code>app_public_url</code> when the pipeline — or
+        <code>scripts/deploy-service.sh &lt;service&gt; $TAG</code> — rolls them.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — the value reached the task definition</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>for v in FRONTEND_BASE_URL CORS_ORIGINS PUBLIC_APP_URL; do
+  printf '%-20s %s\n' "$v" "$(aws ecs describe-task-definition --task-definition docvault-prod-user-service \
+    --query "taskDefinition.containerDefinitions[0].environment[?name=='$v'].value" --output text)"
+done
+grep '^app_public_url' iac/terraform.tfvars</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>all three variables show <code>https://www.&lt;domain&gt;</code>. Still the
+      Amplify URL means <strong>Deploy backend</strong> has not run since you changed the file.</span></p>
+
+      <h3>12.5 Keeping it healthy</h3>
+      <ul>
+        <li>Leave the <code>www</code> CNAME pointed at Amplify: it renews the certificate as long as it resolves.</li>
+        <li>Never put the step-5 SES records on <code>www</code> — they belong on the apex, <code>bounce</code> and <code>_dmarc</code>.</li>
+        <li>This step is the website only. <code>admin.</code> and <code>grafana.</code> are a different load balancer (13.2) and never touch <code>www</code>.</li>
+      </ul>
+
+      <h3>12.6 Can this be done before the first apply? — no</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Record you want to add</th><th>Why it has to wait</th></tr></thead>
+          <tbody>
+            <tr><td><code>www</code> → <code>dxxx.cloudfront.net</code></td><td>Amplify creates that host when the app is created (step 9), and it changes if the app is re-created</td></tr>
+            <tr><td><code>_&lt;hash&gt;</code> → <code>_&lt;hash&gt;.acm-validations.aws</code></td><td>the hash belongs to the certificate Amplify requests for <em>this</em> app</td></tr>
+            <tr><td><code>admin.</code> / <code>grafana.</code> → <code>…elb.amazonaws.com</code></td><td>the load balancer only exists after the apply in 13.2, and that apply needs the ARN</td></tr>
+            <tr><td><code>_&lt;hash&gt;</code> for <code>*.</code></td><td>ACM prints it only after you request the certificate (13.2, step 1)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">
+        The order is therefore fixed: <strong>apply → read values from AWS → add records at GoDaddy →
+        verify → apply again with the real address</strong>. Nothing is blocked meanwhile, because the site
+        works on the Amplify URL and the admin tools work on the tunnel.
+      </p>
+
+      <h3>12.7 The whole zone at the end (steps 5, 12 and 13.2 together)</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Name</th><th>Type</th><th>Value (from)</th><th>Added in</th></tr></thead>
+          <tbody>
+            <tr><td><code>@</code></td><td><code>A</code></td><td>GoDaddy's forwarding target (created by the dialog)</td><td>12.3</td></tr>
+            <tr><td><code>_&lt;hash&gt;</code></td><td><code>CNAME</code></td><td><code>_&lt;hash&gt;.acm-validations.aws</code> (Amplify)</td><td>12.3</td></tr>
+            <tr><td><code>www</code></td><td><code>CNAME</code></td><td><code>dxxxxxxxx.cloudfront.net</code> (Amplify)</td><td>12.3</td></tr>
+            <tr><td><code>_amazonses</code></td><td><code>TXT</code></td><td>the 43-character identity token (SES)</td><td>5.3</td></tr>
+            <tr><td><code>&lt;token1..3&gt;._domainkey</code></td><td><code>CNAME</code></td><td><code>&lt;token1..3&gt;.dkim.amazonses.com</code></td><td>5.3</td></tr>
+            <tr><td><code>bounce</code></td><td><code>MX</code> (10)</td><td><code>feedback-smtp.ap-south-1.amazonses.com</code></td><td>5.3</td></tr>
+            <tr><td><code>bounce</code></td><td><code>TXT</code></td><td><code>v=spf1 include:amazonses.com ~all</code></td><td>5.3</td></tr>
+            <tr><td><code>_dmarc</code></td><td><code>TXT</code></td><td><code>v=DMARC1; p=none; rua=mailto:dmarc@&lt;domain&gt;; adkim=r; aspf=r</code></td><td>5.3</td></tr>
+            <tr><td><code>_&lt;hash&gt;</code></td><td><code>CNAME</code></td><td><code>_&lt;hash&gt;.acm-validations.aws</code> (ACM wildcard)</td><td>13.2</td></tr>
+            <tr><td><code>admin</code></td><td><code>CNAME</code></td><td><code>docvault-prod-admin-alb-…elb.amazonaws.com</code></td><td>13.2</td></tr>
+            <tr><td><code>grafana</code></td><td><code>CNAME</code></td><td>the same load balancer name</td><td>13.2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Nothing else: no wildcard <code>*</code>, no second apex record, no <code>mail</code>, no <code>smtp</code>, and no <code>www</code> CNAME pointing anywhere but CloudFront.</p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check the zone in one block (empty lines are the problem)</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>D=&lt;domain&gt;
+dig +short NS      $D
+dig +short CNAME   www.$D
+dig +short CNAME   admin.$D
+dig +short CNAME   grafana.$D
+dig +short TXT     _amazonses.$D
+dig +short TXT     _dmarc.$D
+dig +short MX      bounce.$D
+dig +short TXT     bounce.$D</pre>
+      </div>
+
+      <h3>12.8 HTTPS end to end — what is enforced, and how to prove it</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>What</th><th>Where it is set</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td>TLS on the website</td><td>Amplify's managed certificate</td><td><code>https://www.…</code> only; <code>http://</code> redirects</td></tr>
+            <tr><td>TLS on the admin tools</td><td>your ACM certificate on the admin load balancer (13.2)</td><td><code>https://admin.…</code>, <code>https://grafana.…</code>; port 80 answers 301</td></tr>
+            <tr><td>The API</td><td>reached as <code>/api/*</code> on the same origin</td><td>inherits the site's TLS: no second host, no CORS, no mixed content</td></tr>
+            <tr><td>Session cookie</td><td><code>SESSION_COOKIE_SECURE=true</code>, <code>SameSite=Lax</code>, <code>HttpOnly</code></td><td>never sent over <code>http://</code>, unreadable from JS, not attached to cross-site POSTs</td></tr>
+            <tr><td>HSTS</td><td><code>HSTS_ENABLED=true</code> in all four APIs, <code>add_header</code> in admin-web's nginx</td><td><code>max-age=31536000; includeSubDomains</code> for the domain and every subdomain</td></tr>
+            <tr><td>CSRF</td><td><code>REQUIRE_CSRF_HEADER=true</code> + <code>SameSite=Lax</code></td><td>state-changing calls need the app's own header</td></tr>
+            <tr><td>Real client IP and scheme</td><td><code>TRUSTED_PROXY_HOPS=3</code> (<code>1</code> for admin-service), <code>FORWARDED_ALLOW_IPS</code></td><td>audit logs record your address; links stay on <code>https</code></td></tr>
+            <tr><td>Residual plain HTTP</td><td>inside the VPC only</td><td>never leaves AWS's private network</td></tr>
+            <tr><td>Startup guard</td><td><code>runtime_security_problems()</code> in <code>backend/shared/config.py</code></td><td>a task refuses to boot in production with a weak JWT secret, non-Secure cookie, local CORS origin or non-S3 storage</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — six proofs</div>
+        <button class="copy" type="button">Copy</button>
+        <pre><span class="c"># 1. https, and plain http is redirected</span>
+curl -sI https://www.&lt;domain&gt; | head -1                        <span class="c"># HTTP/2 200</span>
+curl -sI http://www.&lt;domain&gt;  | grep -i '^location'            <span class="c"># location: https://www.&lt;domain&gt;/</span>
+
+<span class="c"># 2. the API answers on that same origin</span>
+curl -s -o /dev/null -w '%{http_code}\n' https://www.&lt;domain&gt;/api/content/navigation   <span class="c"># 200</span>
+
+<span class="c"># 3. HSTS is sent</span>
+curl -sI https://www.&lt;domain&gt;/api/content/navigation | grep -i strict-transport-security
+
+<span class="c"># 4. the certificate the browser sees (Amplify's, auto-renewed)</span>
+openssl s_client -connect www.&lt;domain&gt;:443 -servername www.&lt;domain&gt; &lt;/dev/null 2&gt;/dev/null \
+  | openssl x509 -noout -subject -issuer -dates
+
+<span class="c"># 5. old TLS is refused (must print a handshake error, never a certificate)</span>
+openssl s_client -connect www.&lt;domain&gt;:443 -servername www.&lt;domain&gt; -tls1_1 &lt;/dev/null | head -2
+
+<span class="c"># 6. session cookie flags: sign in once, then DevTools → Application → Cookies</span>
+<span class="c">#    dv_session  Secure ✓  HttpOnly ✓  SameSite=Lax   (dv_admin_session for the panel)</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span><code>HTTP/2 200</code>, a <code>location:</code> line, <code>200</code> from the API,
+      a <code>strict-transport-security</code> header, a valid certificate, a handshake error for TLS 1.1, and a
+      cookie that is Secure + HttpOnly + Lax. In the browser: padlock, no "Not secure", and every
+      <code>/api/…</code> request on the same <code>https</code> origin.</span></p>
+      <p class="muted">
+        Not covered on purpose: no WAF (13.3), no mutual TLS, no HSTS preload. Because HSTS carries
+        <code>includeSubDomains</code>, never add a subdomain that only answers over plain http — browsers
+        will refuse it for a year. The tunnel is <code>http://localhost:8443</code>; that traffic never
+        leaves your machine.
+      </p>
+    </section>
+
+    <!-- ======================= 13 ======================= -->
+    <section class="step" id="s13">
+      <h2><span class="num">13</span> Open the admin console and Grafana</h2>
+      <p class="lead">
+        Neither container has a public IP: <code>admin-web</code> and <code>grafana</code> run in private
+        subnets, and <code>admin-service</code> accepts traffic only from <code>admin-web</code>. There are
+        two doors, and you may use both.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Door</th><th>Address</th><th>Needs</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>A. Tunnel</strong> <span class="pill req">Do first</span></td>
+              <td><code>http://localhost:8443</code></td>
+              <td>the bastion and your IAM permissions — nothing else</td>
+            </tr>
+            <tr>
+              <td><strong>B. Own subdomains</strong> <span class="pill opt">Optional</span></td>
+              <td><code>https://admin.&lt;domain&gt;/admin/login</code><br><code>https://grafana.&lt;domain&gt;/grafana/</code></td>
+              <td>a hand-made ACM certificate, the admin load balancer and 3 GoDaddy records</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Do 13.1 first: it needs no DNS and proves the containers are healthy.</p>
+
+      <h3>13.0 Get the first admin password (generated by Terraform)</h3>
+      <div class="code">
+        <div class="label"><span class="d">$</span> admin password</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws secretsmanager get-secret-value --secret-id docvault/prod/app \
+  --query SecretString --output text | jq -r .ADMIN_PASSWORD</pre>
+      </div>
+
+      <h3>13.1 The tunnel (no DNS needed)</h3>
+      <div class="code">
+        <div class="label"><span class="d">$</span> open the tunnel — leave this window open</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>scripts/admin-tunnel.sh
+<span class="c"># [..] tunnel: http://localhost:8443  -&gt;  admin-web.docvault-prod.internal:80  (Ctrl+C to stop)</span>
+<span class="c"># Starting session ... Port 8443 opened ... Waiting for connections...</span></pre>
+      </div>
+      <p>Then in the browser:</p>
+      <ul>
+        <li><strong>Admin console:</strong> <code>http://localhost:8443/admin/login</code> — email = your
+            <code>admin_email</code>, password from 13.0. <strong>Change it right away.</strong></li>
+        <li><strong>Grafana:</strong> <code>http://localhost:8443/grafana/</code> — user <code>admin</code>,
+            password from the command below.</li>
+      </ul>
+      <div class="code">
+        <div class="label"><span class="d">$</span> grafana password</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws secretsmanager get-secret-value --secret-id docvault/prod/grafana \
+  --query SecretString --output text | jq -r .GRAFANA_ADMIN_PASSWORD</pre>
+      </div>
+      <p>Two dashboards are provisioned into the <strong>DocVault</strong> folder:</p>
+      <ul>
+        <li><strong>DocVault · API services</strong> (Amazon Managed Prometheus): request rate, status mix,
+            p50/p95/p99 latency, in-flight requests, 5xx/4xx rate, rate-limit rejections per policy.</li>
+        <li><strong>DocVault · ECS containers</strong> (CloudWatch Container Insights): tasks running vs desired,
+            CPU/memory per service, network in/out, ephemeral disk.</li>
+      </ul>
+      <p class="muted">
+        Grafana queries AMP and CloudWatch with the task role; datasources and dashboards are baked into
+        the image, so nothing is downloaded at runtime. The CloudWatch datasource needs
+        <code>cloudwatch:GetMetricData</code> on the Grafana task role — apply <code>iac/</code>
+        (<strong>Infrastructure</strong> workflow) before the second dashboard can draw. Close with
+        <strong>Ctrl+C</strong>; if the server is not "Online" yet, wait 2–3 minutes and run it again.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> let another admin use the tunnel</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>POLICY=$(cd iac &amp;&amp; terraform output -raw admin_tunnel_policy_arn)
+aws iam attach-user-policy --user-name THEIR-IAM-USER --policy-arn $POLICY</pre>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — the tunnel answers</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>curl -s -o /dev/null -w 'admin login %{http_code}\n' http://localhost:8443/admin/login   <span class="c"># 200</span>
+curl -s -o /dev/null -w 'grafana     %{http_code}\n' http://localhost:8443/grafana/       <span class="c"># 200 or 302</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span><code>200</code> from the admin login and <code>200</code>/<code>302</code> from
+      Grafana, with the tunnel window still open. A <code>000</code> means the tunnel is not running or the
+      session is not <em>Online</em> yet.</span></p>
+
+      <h3>13.2 Put the panel and Grafana on their own subdomains <span class="pill opt">Optional</span></h3>
+      <p>
+        This is a <strong>second load balancer</strong> that publishes exactly two containers. The API load
+        balancer stays internal and <code>admin-service</code> stays off every listener, so nothing else
+        becomes public. The <strong>certificate is made by hand in ACM</strong> and pasted in as an ARN:
+        Terraform never requests, validates or renews it, because validation needs DNS at GoDaddy.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>#</th><th>Do this</th><th>Value needed</th><th>Comes from</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Request the certificate</td><td>the host names</td><td>your domain</td></tr>
+            <tr><td>2</td><td>Add its validation CNAME, wait for <em>Issued</em></td><td><code>_&lt;hash&gt;</code></td><td>ACM → the certificate → Domains</td></tr>
+            <tr><td>3</td><td>Paste the ARN into <code>terraform.tfvars</code></td><td>certificate ARN</td><td>ACM → the certificate → ARN</td></tr>
+            <tr><td>4</td><td><code>terraform apply</code></td><td>load balancer DNS name</td><td><code>terraform output -json admin_ingress</code></td></tr>
+            <tr><td>5</td><td>Add two CNAMEs at GoDaddy</td><td><code>admin</code>, <code>grafana</code></td><td><code>alb_dns_name</code> from step 4</td></tr>
+            <tr><td>6</td><td>Verify</td><td>—</td><td><code>curl</code> / <code>openssl</code> below</td></tr>
+            <tr><td>7</td><td>Lock it down (optional)</td><td>your own IP</td><td><code>curl -s https://ifconfig.me</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>Step 1 — Request the certificate (ACM, region ap-south-1)</h4>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>Check the region before requesting</b>
+          <p>The selector must read <strong>Asia Pacific (Mumbai) ap-south-1</strong>. An ALB can only use a
+          certificate from <em>its own</em> region; one in <code>us-east-1</code> is for CloudFront and the apply
+          fails with <code>CertificateNotFound</code>.</p>
+        </div>
+      </div>
+      <ol>
+        <li><em>Request a certificate → Request a public certificate</em>.</li>
+        <li>Fully qualified domain names: <code>*.&lt;domain&gt;</code>. One wildcard covers <code>admin</code>,
+            <code>grafana</code> and anything later, with <strong>one</strong> validation record. Do not add the
+            apex — nothing serves it (the site is on <code>www</code>), and a wildcard never covers the apex.
+            Explicit names (<code>admin.</code> + <code>grafana.</code>) work identically and create two records.</li>
+        <li>Validation method <strong>DNS</strong>, key algorithm <strong>RSA 2048</strong> → <strong>Request</strong>.</li>
+      </ol>
+      <p class="muted">
+        There is deliberately no <code>api.&lt;domain&gt;</code>: the website reaches the API through its
+        own <code>/api/*</code> Amplify rewrite, so API Gateway needs no host name. No WAF is attached to
+        either load balancer (13.3).
+      </p>
+
+      <h4>Step 2 — Add the validation record at GoDaddy</h4>
+      <p>Open the certificate → <em>Domains</em> → copy the CNAME name and value (one row for a wildcard).</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Type</th><th>Name (GoDaddy field)</th><th>Value</th></tr></thead>
+          <tbody><tr><td><code>CNAME</code></td><td><code>_&lt;hash&gt;</code></td><td><code>_&lt;hash&gt;.acm-validations.aws</code></td></tr></tbody>
+        </table>
+      </div>
+      <p>What breaks it — each of these is a real "Pending validation forever":</p>
+      <ul>
+        <li>putting the full name in GoDaddy's name field — it appends <code>.&lt;domain&gt;</code> itself, so type only <code>_&lt;hash&gt;</code>;</li>
+        <li><code>https://</code> or a trailing dot in the value;</li>
+        <li>an existing record with the same name (a CNAME cannot share its name);</li>
+        <li>a wildcard record answering for <code>_&lt;hash&gt;</code> before the real record does.</li>
+      </ul>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — record, then status</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>dig +short CNAME _&lt;hash&gt;.&lt;domain&gt;          <span class="c"># _&lt;hash&gt;.acm-validations.aws.</span>
+aws acm describe-certificate --region ap-south-1 \
+  --certificate-arn &lt;certificate-arn&gt; \
+  --query 'Certificate.[Status,DomainName]' --output text   <span class="c"># ISSUED ...</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>the CNAME answers and the status is <code>ISSUED</code> (5–30 minutes, sometimes
+      hours). Leave the record in place — ACM renews only while it is published.</span></p>
+
+      <h4>Step 3 — Paste the ARN</h4>
+      <div class="code">
+        <div class="label"><span class="d">›</span> iac/terraform.tfvars</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>admin_ingress_domain          = "&lt;domain&gt;"
+admin_ingress_certificate_arn = "arn:aws:acm:ap-south-1:123456789012:certificate/xxxxxxxx-..."</pre>
+      </div>
+      <p class="muted">
+        <strong>Both values are needed.</strong> With an empty ARN nothing at all is created for this feature
+        — no load balancer, no target groups, no cost — so there is no half-built state and nothing to clean
+        up. A certificate from another region is rejected at plan time with a message that says so.
+      </p>
+
+      <h4>Step 4 — Apply: load balancer, listeners, target groups</h4>
+      <div class="code">
+        <div class="label"><span class="d">$</span> apply and read the output</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac
+terraform apply -var-file=terraform.tfvars
+terraform output -json admin_ingress
+cd ..</pre>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">›</span> the only source of the CNAME value used in step 5</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>{
+  "alb_dns_name": "docvault-prod-admin-alb-1234567890.ap-south-1.elb.amazonaws.com",
+  "alb_zone_id": "ZP97RAFLXTNZK",
+  "hostnames": ["admin.&lt;domain&gt;", "grafana.&lt;domain&gt;"],
+  "certificate_arn": "arn:aws:acm:ap-south-1:…:certificate/…"
+}</pre>
+      </div>
+      <p>What the apply creates — you never pass a VPC, subnet or security-group id by hand:</p>
+      <ul>
+        <li>the internet-facing ALB in the stack's existing <strong>public</strong> subnets;</li>
+        <li>its security group: 80/443 in from <code>admin_ingress_allowed_cidrs</code>, out only to the tools' ports;</li>
+        <li>one target group per tool (<code>docvault-prod-admin-web</code> → 80, <code>docvault-prod-grafana</code> → 3000),
+            health-checked on <code>/healthz</code> and <code>/grafana/api/health</code>;</li>
+        <li>the HTTPS listener on 443 with <strong>your</strong> certificate, the <code>:80</code> → <code>:443</code>
+            redirect, and one host rule per tool;</li>
+        <li><code>admin-web</code> and <code>grafana</code> register in the new target groups (only those two restart).</li>
+      </ul>
+      <p>
+        Then run <strong>Deploy backend</strong> once (or <code>scripts/deploy-service.sh grafana $TAG</code>
+        and <code>... admin-web $TAG</code>). The newest task definition — the one that now carries
+        <code>GF_SERVER_ROOT_URL</code> — only reaches the container through that roll, because task
+        definitions are CI-owned.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — the load balancer and its targets exist</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>(cd iac &amp;&amp; terraform output -json admin_ingress)
+for tg in docvault-prod-admin-web docvault-prod-grafana; do
+  aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups \
+    --names $tg --query 'TargetGroups[0].TargetGroupArn' --output text)" \
+    --query 'TargetHealthDescriptions[].[Target.Id,TargetHealth.State]' --output text
+done                                                                  <span class="c"># ... healthy</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>the JSON has <code>alb_dns_name</code>, and both target groups report
+      <code>healthy</code>. <code>CertificateNotFound</code> at apply time means the ARN is from another region
+      or was deleted — fix the ARN, the certificate itself is fine.</span></p>
+
+      <h4>Step 5 — Point the two names at it</h4>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Type</th><th>Name</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td><code>CNAME</code></td><td><code>admin</code></td><td><code>alb_dns_name</code> from step 4</td></tr>
+            <tr><td><code>CNAME</code></td><td><code>grafana</code></td><td>the same value</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">
+        Both point at the same load balancer — it chooses the container from the <code>Host</code> header,
+        which is why a CNAME is enough. No forwarding, no path, no <code>https://</code>. If GoDaddy has a
+        parked <code>A</code> record on either name, delete it first.
+      </p>
+
+      <h4>Step 6 — Verify</h4>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — both doors, real certificate</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>D=&lt;domain&gt;
+dig +short CNAME admin.$D                                       <span class="c"># ...elb.amazonaws.com.</span>
+curl -sI https://admin.$D/healthz | head -1                     <span class="c"># HTTP/2 200</span>
+curl -s -o /dev/null -w '%{http_code}\n' https://admin.$D/admin/login   <span class="c"># 200</span>
+curl -sI http://admin.$D | grep -i '^location'                  <span class="c"># https://…</span>
+curl -s  https://grafana.$D/grafana/api/health                  <span class="c"># {"database":"ok",…}</span>
+openssl s_client -connect admin.$D:443 -servername admin.$D &lt;/dev/null 2&gt;/dev/null \
+  | openssl x509 -noout -subject -issuer                        <span class="c"># *.&lt;domain&gt; / issuer=…Amazon</span></pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>all values present, Grafana returns <code>ok</code>, and the certificate subject is
+      <code>*.&lt;domain&gt;</code> with an Amazon issuer — that proves the listener uses the hand-made
+      certificate. A browser warning means the certificate does not cover that name (a wildcard covers one
+      level only).</span></p>
+      <p class="muted">
+        Grafana keeps its <code>/grafana/</code> path even on its own host (<code>serve_from_sub_path = true</code>).
+        Log in with the same credentials as 13.1 — the tunnel keeps working next to it.
+      </p>
+
+      <h4>Step 7 — Lock it down</h4>
+      <p>By default the whole internet can reach the two login pages. They are password protected and <code>/api/admin/*</code> is rate limited per IP, but there is no WAF in front. Read your address with <code>curl -s https://ifconfig.me</code>, then set and apply:</p>
+      <div class="code">
+        <div class="label"><span class="d">›</span> iac/terraform.tfvars</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>admin_ingress_allowed_cidrs = ["203.0.113.10/32"]</pre>
+      </div>
+      <p class="muted">Keep the tunnel for the days you are on another network.</p>
+
+      <h4>Turning it off, or replacing the certificate later</h4>
+      <ul>
+        <li><strong>Remove the public door:</strong> set <code>admin_ingress_certificate_arn = ""</code> and apply.
+            The ALB, listeners and target groups are deleted; the tools return to tunnel-only. Then delete the two
+            CNAMEs at GoDaddy yourself — they are not in the Terraform state.</li>
+        <li><strong>The certificate is yours, not Terraform's.</strong> Delete it in ACM only after the ARN is removed
+            from <code>terraform.tfvars</code> and applied (ACM refuses to delete one a listener still uses).</li>
+        <li><strong>Replacing it:</strong> request the new certificate, add its validation record, wait for
+            <em>Issued</em>, paste the new ARN, apply. The old validation record can then be deleted.</li>
+      </ul>
+
+      <h3>13.3 Why there is no WAF here</h3>
+      <p>
+        WAF is a paid, per-request service and is not part of this stack. What protects the admin console is
+        already in place: HTTPS with your own certificate, a security group limited to
+        <code>admin_ingress_allowed_cidrs</code>, a private origin (the containers have no public address and
+        are reachable only from this load balancer), per-IP rate limiting and a password on both tools. If
+        you ever want WAF, attach a <strong>REGIONAL</strong> web ACL to this load balancer in the console — a
+        CloudFront-scope WAF cannot be used without a CloudFront distribution of your own.
+      </p>
+    </section>
+
+    <!-- ======================= 14 ======================= -->
+    <section class="step" id="s14">
+      <h2><span class="num">14</span> Connect GitHub Actions</h2>
+      <p class="lead">One command creates a CI user with an access key and stores it in your repo secrets (never shown).</p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> CI user + secrets</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>scripts/create-ci-user.sh YOUR-USERNAME/docvault-old
+<span class="c"># stored AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_REGION in YOUR-USERNAME/docvault-old</span>
+
+gh variable set TF_STATE_BUCKET   --repo YOUR-USERNAME/docvault-old --body docvault-terraform-state-123456789012
+gh variable set CURRENT_IMAGE_TAG --repo YOUR-USERNAME/docvault-old --body $TAG</pre>
+      </div>
+      <p class="muted">
+        <code>CURRENT_IMAGE_TAG</code> overrides <code>image_tag</code> from <code>terraform.tfvars</code>
+        <strong>only when set</strong>; left unset, the file is the single source of truth. It exists so the
+        very first Infrastructure run cannot plan an empty tag.
+      </p>
+      <p>
+        <strong>Give the Infrastructure workflow your settings.</strong> <code>iac/terraform.tfvars</code> is
+        git-ignored (it holds the SMTP password), so the runner has no copy. Store it once as a repository
+        secret:
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> the tfvars secret</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>gh secret set TFVARS --repo YOUR-USERNAME/docvault-old &lt; iac/terraform.tfvars</pre>
+      </div>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>Re-run that line every time terraform.tfvars changes</b>
+          <p>That includes <code>image_tag</code>, <code>app_public_url</code>, <code>admin_ingress_*</code> and
+          sizing. The plan job uses exactly this file, so a stale copy plans — and applies — old settings: an
+          old copy without <code>admin_ingress_domain</code> deletes the public admin load balancer on the next
+          approved apply. Without the secret the workflow stops immediately with
+          <code>Repository secret TFVARS is empty</code>, which is intended.</p>
+        </div>
+      </div>
+      <p class="muted">
+        Optional approval gates: <strong>Settings → Environments</strong> → create <code>production</code> and
+        <code>infra</code> → tick <strong>Required reviewers</strong> → add yourself. Without this,
+        deployments run without asking.
+      </p>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>This key has AdministratorAccess</b>
+          <p>Protect the <code>main</code> branch (Settings → Branches → require pull requests) and rotate the key
+          every 90 days by running the same script again.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check — secrets, variables, CI user</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>R=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+gh secret   list --repo $R
+gh variable list --repo $R
+aws iam get-user --user-name docvault-github-ci --query 'User.UserName' --output text</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>secrets <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>,
+      <code>TFVARS</code>; variables <code>AWS_REGION</code>, <code>TF_STATE_BUCKET</code>,
+      <code>CURRENT_IMAGE_TAG</code>. In the UI: Settings → Secrets and variables → Actions lists them all.</span></p>
+    </section>
+
+    <!-- ======================= 15 ======================= -->
+    <section class="step" id="s15">
+      <h2><span class="num">15</span> Day-to-day: how you deploy</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>You change…</th><th>Do this</th><th>What happens</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>backend/**</code> (APIs, admin API, Prometheus sidecar, Grafana dashboards), <code>admin/**</code>, <code>scripts/**</code></td>
+              <td><code>git push</code> to <code>main</code> → <strong>Deploy backend</strong></td>
+              <td>tests → build 7 images → security scan → all services rolled in parallel → smoke test. A failure puts updated services back automatically.</td>
+            </tr>
+            <tr>
+              <td><code>frontend/**</code> (user website)</td>
+              <td><code>git push</code> → <strong>Deploy website</strong></td>
+              <td>build → Amplify → check the site <strong>and</strong> <code>/api/*</code> → auto-restore on failure</td>
+            </tr>
+            <tr>
+              <td><code>iac/**</code> (infrastructure)</td>
+              <td><code>git push</code>, then <strong>Actions → Infrastructure → Run workflow</strong></td>
+              <td>shows a plan, applies after your approval</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">
+        The admin console lives in <code>admin/</code> and is built into the <code>admin-web</code> image —
+        after changing it, run <strong>Deploy backend</strong>. Grafana dashboards live in
+        <code>backend/grafana/dashboards/</code> and <code>dashboards-aws/</code>, datasources in
+        <code>backend/grafana/provisioning/datasources/</code>, and the Prometheus config in
+        <code>backend/prometheus/</code>; all roll out with <strong>Deploy backend</strong>. After a Terraform
+        change that edits server settings, run <strong>Deploy backend</strong> once so the servers pick it up.
+        Pull requests run <strong>CI</strong>: ruff, bandit, pip-audit, backend tests, both frontend builds,
+        <code>terraform validate</code>, shellcheck and a Trivy scan of every image.
+      </p>
+      <p><strong>One service, or one version, without a full pipeline</strong> — these do what the workflows do:</p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> single-service operations</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>scripts/deploy-service.sh user-service $TAG                 <span class="c"># roll one service forward</span>
+scripts/rollback-service.sh user-service previous           <span class="c"># its last known good version</span>
+scripts/rollback-service.sh document-service a1b2c3d4e5f6   <span class="c"># one exact version</span>
+scripts/rollback-service.sh all previous                    <span class="c"># every service</span>
+scripts/rollback-frontend.sh previous                       <span class="c"># the website</span></pre>
+      </div>
+      <p class="muted">
+        Through CI instead: <strong>Deploy backend</strong> with <code>services = user-service
+        document-service</code> (default all), or <strong>Rollback backend</strong> with
+        <code>component</code> and <code>target</code>. Work already done is skipped: an image whose commit
+        tag is already in ECR is not rebuilt or rescanned, and a service already running that tag on the
+        newest task definition is left alone. Setting <code>wait = false</code> on Deploy backend registers
+        task definitions and returns immediately — it spends no runner time waiting, but skips the smoke test
+        and the automatic rollback.
+      </p>
+    </section>
+
+    <!-- ======================= 16 ======================= -->
+    <section class="step" id="s16">
+      <h2><span class="num">16</span> Roll back a bad release</h2>
+      <p>Automatic: ECS cancels a release whose containers are unhealthy; the pipeline restores services if the smoke test fails.</p>
+      <p>Manual, split by side so a bad backend release and a bad website build are undone independently:</p>
+      <ul>
+        <li><strong>Actions → Rollback backend → Run workflow</strong> → <code>component</code> = <code>all</code>
+            (deploy order) or one service; <code>target</code> = <code>previous</code> or a specific 12-character
+            tag. Runs in the <code>deploy-backend</code> concurrency group, so it cannot overlap a rollout, and
+            ends with the full smoke test.</li>
+        <li><strong>Actions → Rollback website → Run workflow</strong> → <code>version</code> =
+            <code>previous</code> or a specific build. Re-uploads that zip to Amplify, then checks the site and
+            the <code>/api</code> rewrite. Runs in <code>deploy-frontend</code>, independent of ECS.</li>
+      </ul>
+      <div class="code">
+        <div class="label"><span class="d">$</span> from your terminal</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>scripts/rollback-service.sh all previous
+scripts/rollback-frontend.sh previous</pre>
+      </div>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <b>The database is not rolled back by code</b>
+          <p>Keep changes backwards-compatible (add first, remove one release later). To recover data: restore
+          Aurora to a point in time (kept 14 days) or an older file version from S3 (versioning is on).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 17 ======================= -->
+    <section class="step" id="s17">
+      <h2><span class="num">17</span> Before real users arrive</h2>
+      <ul class="check">
+        <li><input type="checkbox" id="k1"><label for="k1">SES is out of the sandbox (step 5).</label></li>
+        <li><input type="checkbox" id="k2"><label for="k2">The custom domain answers over HTTPS and <code>app_public_url</code> is applied (step 12).</label></li>
+        <li><input type="checkbox" id="k3"><label for="k3">HTTPS end to end checked (12.8): padlock, <code>http→https</code> redirect, API on the same origin, <code>strict-transport-security</code>, correct certificate, TLS 1.0/1.1 refused, cookie <code>Secure</code> + <code>HttpOnly</code> + <code>Lax</code>.</label></li>
+        <li><input type="checkbox" id="k4"><label for="k4">Admin and Grafana passwords changed (13.1).</label></li>
+        <li><input type="checkbox" id="k5"><label for="k5">If you did 13.2: <code>admin.</code> / <code>grafana.</code> answer over HTTPS with <strong>your</strong> certificate, <code>admin_ingress_allowed_cidrs</code> is narrowed, the <code>_&lt;hash&gt;</code> record is still published, and the <strong>TFVARS</strong> secret is in sync (or the next CI apply removes the load balancer).</label></li>
+        <li><input type="checkbox" id="k6"><label for="k6"><strong>Back up the document encryption key offline.</strong> If it is lost, every stored document is permanently unreadable.</label></li>
+        <li><input type="checkbox" id="k7"><label for="k7">Alarm emails: click <strong>Confirm</strong> in the "Subscription Confirmation" mail AWS sent to <code>alarm_email</code>.</label></li>
+        <li><input type="checkbox" id="k8"><label for="k8">Sign in once and check the recorded IP is <strong>yours</strong> (see the note below).</label></li>
+        <li><input type="checkbox" id="k9"><label for="k9">Uploads are limited to <strong>9 MB</strong> (<code>max_upload_mb</code>; API Gateway allows 10 MB at most).</label></li>
+        <li><input type="checkbox" id="k10"><label for="k10">API Gateway throttling (<code>api_throttle_rate</code> / <code>api_throttle_burst</code>) plus the app's per-IP limits are your abuse protection. There is no WAF; a later one must be a <strong>REGIONAL</strong> web ACL on the load balancer.</label></li>
+      </ul>
+
+      <div class="code">
+        <div class="label"><span class="d">$</span> the one secret that cannot be recreated</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws secretsmanager get-secret-value --secret-id docvault/prod/app \
+  --query SecretString --output text | jq -r .DOCUMENT_ENCRYPTION_KEY</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>that key is in your password manager. Losing it makes every stored document
+      permanently unreadable — there is no recovery.</span></p>
+      <p class="muted">
+        <strong>Wrong IP in the audit log?</strong> Change <code>trusted_proxy_hops</code> in
+        <code>terraform.tfvars</code> from <code>3</code> to <code>2</code> or <code>4</code>, apply, then run
+        <strong>Deploy backend</strong>. <code>3</code> = Amplify edge, API Gateway and the load balancer each
+        append one <code>X-Forwarded-For</code> entry, and the app reads the client address from the right, so a
+        spoofed header is ignored. The admin console sits behind one proxy, so <code>admin-service</code> uses
+        <code>1</code>.
+      </p>
+    </section>
+
+    <!-- ======================= APPENDIX A ======================= -->
+    <section class="step" id="appA">
+      <h2><span class="num">A</span> You already applied an older revision</h2>
+      <p class="lead">
+        Every resource now lives inside a module under <code>iac/modules/</code>. A state file written by the
+        older flat layout stores them at top level, so a plan would replace them — for Aurora that means
+        destroying the cluster and its data. Move the addresses <strong>in place</strong> first.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> move state addresses (creates and destroys nothing)</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac
+terraform init -backend-config="bucket=docvault-terraform-state-123456789012"
+terraform state list &gt; /tmp/docvault-state.txt
+cd ..
+scripts/state-to-modules.sh                 <span class="c"># prints the terraform state mv commands</span>
+scripts/state-to-modules.sh --apply         <span class="c"># runs them</span></pre>
+      </div>
+      <p class="muted">
+        Only top-level addresses are touched: resources already under <code>module.*</code> and data sources
+        are left alone, and an address declared in more than one module is reported instead of guessed.
+      </p>
+      <div class="code">
+        <div class="label"><span class="d">$</span> check before planning</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac &amp;&amp; terraform plan -var-file=terraform.tfvars | tail -5</pre>
+      </div>
+      <p>
+        The plan may still <strong>delete</strong> things the old revision created and the modular stack no
+        longer wants — CloudFront distribution, WAF web ACL, VPC endpoints, the <code>db-migrate</code>
+        repository and task definition, the <code>docvault/prod/database</code> secret — and
+        <strong>add</strong> the internet gateway, public subnets, the NAT gateway and its elastic IP.
+      </p>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>the plan does <strong>not</strong> replace Aurora, the S3 buckets or
+      the Amplify app. If it does, stop and read the plan before confirming.</span></p>
+      <p class="muted">
+        SES resources are gone from the configuration — email is hand-made now. Any
+        <code>module.ses.*</code> address still in state is destroyed by this apply. Do step 5 first if you
+        want the sending domain live without a gap, or <code>terraform state rm</code> those addresses to keep
+        them by hand. Then continue at <strong>step 10</strong>; your tables and data stay as they are. The old
+        <code>docvault_app</code> MySQL user can be dropped once nothing uses it:
+        <code>DROP USER IF EXISTS 'docvault_app'@'%';</code>
+      </p>
+    </section>
+
+    <!-- ======================= APPENDIX B ======================= -->
+    <section class="step" id="appB">
+      <h2><span class="num">B</span> Troubleshooting — errors people actually hit</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>What you see</th><th>What it means / what to do</th></tr></thead>
+          <tbody>
+            <tr><td><code>Your account must be verified before you can add new CloudFront resources</code></td><td>Older copy of the project — this version creates no CloudFront distribution. Copy the new <code>iac/</code> and redo Appendix A.</td></tr>
+            <tr><td><code>Value for undeclared variable … enable_cloudfront</code> (or <code>enable_waf</code>)</td><td>Old lines in <code>terraform.tfvars</code>. Delete them.</td></tr>
+            <tr><td><code>jq : The term 'jq' is not recognized</code></td><td>PowerShell. Open Git Bash or WSL and install jq as in step 1.</td></tr>
+            <tr><td><code>Warning: Applied changes may be incomplete … -target</code></td><td>Normal after step 7. Not an error.</td></tr>
+            <tr><td><code>Invalid target … module.ecr</code></td><td>Older flat <code>iac/</code>. The registries live in <code>module.ecr</code> now.</td></tr>
+            <tr><td>Amplify <code>CreateApp … Rate exceeded</code></td><td>Throttling on a new account. Test with <code>aws amplify create-app --name test-delete-me --region ap-south-1</code>; if that works, delete it and re-apply with <code>-parallelism=1</code>. Otherwise create <code>docvault-prod-web</code> in the console and <code>terraform import</code> it (app + branch), or open an AWS Support case to lift the throttle.</td></tr>
+            <tr><td><code>AddressLimitExceeded</code> / elastic IP limit at the NAT gateway</td><td>New accounts allow 5 EIPs. <code>aws ec2 describe-addresses</code>, release unassociated ones with <code>aws ec2 release-address --allocation-id …</code>, re-apply.</td></tr>
+            <tr><td><code>EntityAlreadyExists: Role with name docvault-prod-… already exists</code></td><td>An interrupted apply created it but Terraform did not record it. Import it (<code>module.iam.aws_iam_role.execution</code>). Never run two Terraform commands at once; never Ctrl+C during apply.</td></tr>
+            <tr><td><code>Resource already managed by Terraform</code> from <code>state-to-modules.sh</code></td><td>That address was already moved. Re-run without <code>--apply</code> and skip the failing lines.</td></tr>
+            <tr><td>Service restarting; <code>CannotPullContainerError</code>, <code>no space</code>, timeout</td><td>Tasks cannot reach the internet. Check NAT gateway <em>Available</em> and the private route table's <code>0.0.0.0/0 → nat-…</code>.</td></tr>
+            <tr><td>Service restarting; <code>SecretAccess</code>, <code>logs:</code>, <code>S3 … AccessDenied</code></td><td>Same NAT check — the task cannot reach AWS APIs.</td></tr>
+            <tr><td><code>tag invalid: The image tag … already exists</code></td><td>ECR tags are immutable. <code>bootstrap-images.sh</code> skips existing images; use a new commit for new code.</td></tr>
+            <tr><td>Script error mentioning <code>C:/Program Files/Git/docvault/...</code></td><td>Git Bash rewrote a <code>/path</code>. The scripts disable it; for your own <code>aws ssm</code> commands prefix <code>MSYS_NO_PATHCONV=1</code>.</td></tr>
+            <tr><td><code>Docker is not running</code></td><td>Start Docker Desktop and wait for "running".</td></tr>
+            <tr><td><code>admin-tunnel.sh</code>: "Session Manager plugin is not installed"</td><td>Step 1, last row. Close and reopen the terminal afterwards.</td></tr>
+            <tr><td><code>admin-tunnel.sh</code>: "bastion … is not Online"</td><td>Wait 2–3 minutes after apply. Still failing? The <code>docvault-prod-bastion</code> instance must be running and able to reach Session Manager through the NAT gateway.</td></tr>
+            <tr><td>EC2 create fails (<code>InvalidParameterValue</code>, <code>not eligible</code>, <code>VcpuLimitExceeded</code>, free-plan message)</td><td>Some new/free accounts forbid EC2 entirely. Set <code>enable_bastion = false</code> and apply: the site, APIs and database still deploy, only the tunnel is unavailable until you enable it again.</td></tr>
+            <tr><td><code>admin-service</code> restarts; <code>Table 'docvault.admin_roles' doesn't exist</code> / <code>Access denied for user 'docvault_app'</code> / console has no login</td><td>Mix of old and new pieces. Apply Terraform (services switch to the master user), then run <strong>Deploy backend</strong> so the new images — which create the schema at startup — are running.</td></tr>
+            <tr><td><code>schema file /srv/schema.sql not found</code></td><td>Image predates the schema bootstrap. Rebuild it (<strong>Deploy backend</strong>) — every API image must contain it.</td></tr>
+            <tr><td><code>database schema applied (0 statements)</code></td><td>The image's <code>mysql.sql</code> is empty or missing tables. Rebuild with the current <code>backend/mysql.sql</code>.</td></tr>
+            <tr><td><code>AccessDeniedException … ssm:StartSession</code></td><td>Your IAM user lacks the tunnel policy (13.1, last command block).</td></tr>
+            <tr><td>Tunnel opens but the page shows <code>502 Bad Gateway</code></td><td><code>admin-service</code>/<code>admin-web</code> not healthy yet. <code>aws logs tail /docvault/prod/admin-service --since 10m</code>, then re-run step 10.</td></tr>
+            <tr><td>Grafana shows "No data"</td><td>Check the <code>prometheus</code> container: <code>aws logs tail /docvault/prod/user-service --log-stream-name-prefix prometheus --since 10m</code>. It needs <code>AMP_REMOTE_WRITE_URL</code> and its task role. Re-apply and run <strong>Deploy backend</strong>.</td></tr>
+            <tr><td>Site loads but every <code>/api/...</code> returns 403 <code>{"detail":"Forbidden"}</code></td><td>No path rule matched, or the path is <code>/api/admin/*</code> (private by design). Check the URL starts with <code>/api/</code> and the service is healthy.</td></tr>
+            <tr><td><code>/api/...</code> returns API Gateway-style 404</td><td>The Amplify rewrite is missing. <strong>Amplify → App settings → Rewrites and redirects</strong> must list <code>/api/&lt;*&gt;</code> → the API Gateway URL. Re-apply if gone.</td></tr>
+            <tr><td>No sign-in email</td><td>SES still in the sandbox, or the address is unverified (step 5). Logs show <code>email delivery failed</code>.</td></tr>
+            <tr><td><code>SMTPAuthenticationError</code> / <code>535 Authentication Credentials Invalid</code></td><td><code>smtp_username</code>/<code>smtp_password</code> are wrong or from another region. Redo 5.5, apply, then <strong>Deploy backend</strong> so tasks restart with the new secret.</td></tr>
+            <tr><td>Amplify custom domain stuck on <em>Pending verification</em></td><td>The CNAMEs are missing or wrapped: name must be the label only (<code>_&lt;hash&gt;</code>, <code>www</code>), value with no <code>https://</code> and no trailing dot. Also delete GoDaddy's parked <code>www</code> first.</td></tr>
+            <tr><td><code>https://admin.&lt;domain&gt;</code> times out and <code>http://</code> does not redirect</td><td>The CNAMEs are missing, or <code>admin_ingress_certificate_arn</code> is still <code>""</code> so no load balancer exists. Check <code>terraform output admin_ingress</code> is not null.</td></tr>
+            <tr><td><code>CertificateNotFound</code> on apply / plan guard about <code>ap-south-1</code></td><td>The ARN is from another region or the certificate was deleted. Keep it in <code>ap-south-1</code> and paste that ARN.</td></tr>
+            <tr><td>Browser certificate warning although ACM says <em>Issued</em></td><td>The certificate does not cover the name you opened: <code>*.</code> covers exactly one level, not <code>a.admin.…</code>.</td></tr>
+            <tr><td><code>admin.</code> / <code>grafana.</code> shows a plain <code>Not found</code></td><td>Reached the load balancer without a matching <code>Host</code>: the GoDaddy record was made as <em>Forwarding</em> instead of a plain CNAME. Fix the record.</td></tr>
+            <tr><td><code>admin.</code> / <code>grafana.</code> answers 503</td><td>Target not healthy yet. <code>aws ecs describe-services --cluster docvault-prod-cluster --services admin-web grafana</code>; wait 2 minutes or run <strong>Deploy backend</strong>.</td></tr>
+            <tr><td>The subdomains worked yesterday and now time out</td><td>Different network; <code>admin_ingress_allowed_cidrs</code> no longer includes you. Use the tunnel, or add the range and apply.</td></tr>
+            <tr><td>ACM stuck on <em>Pending validation</em></td><td>Records from 13.2 are missing or wrapped: name is the label only, value has no <code>https://</code> and no trailing dot, and no wildcard answers first.</td></tr>
+            <tr><td><code>https://&lt;domain&gt;</code> (no <code>www</code>) does not load</td><td>DNS cannot hold a CNAME at the apex. Use GoDaddy <strong>Forwarding</strong> → <code>https://www.&lt;domain&gt;</code> (301) as in 12.3.</td></tr>
+            <tr><td>"Not secure", or a mixed-content block in the console</td><td>Something was hard-coded as <code>http://</code>. The app uses relative <code>/api/...</code> paths only — check your edits, then re-run 12.8.</td></tr>
+            <tr><td>A <strong>new</strong> subdomain answers on <code>http</code> but the browser refuses it</td><td>Expected: HSTS with <code>includeSubDomains</code> makes the whole domain https-only for a year in that browser.</td></tr>
+            <tr><td>Upload fails with 413</td><td>The file is bigger than 9 MB.</td></tr>
+            <tr><td>Terraform plan shows an Error</td><td>The message names the file and line. Copy it exactly.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================= APPENDIX C ======================= -->
+    <section class="step" id="appC">
+      <h2><span class="num">C</span> Cheaper test setup, and removing everything</h2>
+      <p><code>iac/terraform.tfvars</code> already ships with testing values:</p>
+      <div class="code">
+        <div class="label"><span class="d">›</span> cheap, teardown-friendly settings</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>db_instance_class          = "db.r6g.large"
+db_instance_count          = 1
+redis_node_type            = "cache.t3.micro"
+enable_dr                  = false
+enable_deletion_protection = false</pre>
+      </div>
+      <p class="muted">
+        <code>db.t4g.medium</code> looks cheaper but is orderable in <code>ap-south-1a</code> only for Aurora
+        MySQL 3.08.2, and that AZ often has no capacity — RDS then sits in
+        <code>insufficient-capacity</code> for 20–40 minutes before the apply fails. <code>cache.t3.micro</code>
+        is used for Redis because <code>cache.t4g.micro</code> is regularly out of capacity, which fails the
+        replication group with <code>unexpected state 'create-failed'</code>. The load balancer, NAT gateway
+        and the Prometheus workspace still cost money while the stack exists. For production, raise the sizes
+        and set <code>enable_deletion_protection = true</code>.
+      </p>
+
+      <h3>Removing everything — the order matters</h3>
+      <p>
+        Three pieces were made by hand and Terraform never knew about them: the <strong>Amplify domain
+        association</strong> (step 12), the <strong>SES identity + SMTP IAM user</strong> (step 5) and the
+        <strong>ACM certificate</strong> for <code>admin.</code>/<code>grafana.</code> (13.2). Terraform owns
+        the load balancer that uses the certificate, but not the certificate and not the records. Remove all
+        of it <strong>first</strong>, then destroy the stack.
+      </p>
+
+      <h4>1. Disconnect the domains</h4>
+      <p>
+        Amplify → app <code>docvault-prod-web</code> → <strong>Hosting → Custom domains</strong> →
+        <code>&lt;domain&gt;</code> → <strong>Disassociate</strong>. Then delete the records you added at
+        GoDaddy (the <code>_&lt;hash&gt;</code> and <code>www</code> CNAMEs) and the apex forwarding rule.
+      </p>
+      <p class="muted">
+        If you enabled 13.2, delete its <strong>three</strong> records too, then the certificate in
+        <strong>Certificate Manager → Actions → Delete</strong>. Order matters here as well: clear
+        <code>admin_ingress_certificate_arn</code> and apply (or run the destroy) <strong>before</strong>
+        deleting the certificate — ACM refuses to delete one a listener still uses. A certificate you keep
+        still works if you rebuild: paste the same ARN and skip 13.2 steps 1–3.
+      </p>
+
+      <h4>2. Delete SES (region ap-south-1)</h4>
+      <div class="code">
+        <div class="label"><span class="d">$</span> identity and SMTP user</div>
+        <button class="copy" type="button">Copy</button>
+        <pre><span class="c"># identity: also drops the DKIM tokens and the MAIL FROM setting</span>
+aws ses delete-identity --identity &lt;domain&gt;
+
+<span class="c"># the SMTP user created by "Create SMTP credentials"</span>
+aws iam list-users --query 'Users[?contains(UserName,`ses-smtp`)].UserName' --output text
+for k in $(aws iam list-access-keys --user-name docvault-prod-ses-smtp \
+             --query 'AccessKeyMetadata[].AccessKeyId' --output text); do
+  aws iam delete-access-key --user-name docvault-prod-ses-smtp --access-key-id "$k"
+done
+for p in $(aws iam list-user-policies --user-name docvault-prod-ses-smtp \
+             --query 'PolicyNames[]' --output text); do
+  aws iam delete-user-policy --user-name docvault-prod-ses-smtp --policy-name "$p"
+done
+aws iam delete-user --user-name docvault-prod-ses-smtp</pre>
+      </div>
+      <p>Then remove the leftover GoDaddy records (<code>_amazonses</code>, the three <code>*._domainkey</code> CNAMEs, <code>bounce</code> MX + TXT, <code>_dmarc</code>).</p>
+
+      <h4>3. Destroy the stack</h4>
+      <div class="code">
+        <div class="label"><span class="d">$</span> destroy</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>cd iac
+terraform destroy -var-file=terraform.tfvars</pre>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Would normally block a destroy</th><th>How this stack avoids it</th></tr></thead>
+          <tbody>
+            <tr><td>ECR repositories still holding images</td><td><code>force_delete</code>, so the 7 repositories are emptied and deleted</td></tr>
+            <tr><td>Versioned S3 buckets with objects and delete markers</td><td><code>force_destroy = true</code> on the documents and artifacts buckets</td></tr>
+            <tr><td>Secrets Manager recovery window</td><td><code>recovery_window_in_days = 0</code></td></tr>
+            <tr><td>ALB / Aurora / Redis deletion protection, final snapshot</td><td><code>enable_deletion_protection = false</code> → none, and <code>skip_final_snapshot = true</code></td></tr>
+            <tr><td>Amplify, HTTP API + VPC link, NAT + EIP, bastion, Prometheus workspace</td><td>deleted by Terraform in dependency order</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">
+        Applied with protection on? Turn it off with one apply first:
+        <code>terraform apply -var-file=terraform.tfvars -var enable_deletion_protection=false</code>, then
+        destroy with the same flag.
+      </p>
+
+      <h3>What <code>terraform destroy</code> does not delete</h3>
+      <p class="muted">On Windows, run <code>export MSYS_NO_PATHCONV=1</code> first, otherwise Git Bash rewrites the <code>/aws/...</code> paths.</p>
+      <ol>
+        <li><strong>CloudWatch log groups AWS created</strong> (Amplify access logs, Container Insights, Aurora logs):
+          <div class="code">
+            <div class="label"><span class="d">$</span> list, then delete each</div>
+            <button class="copy" type="button">Copy</button>
+            <pre>aws logs describe-log-groups --query 'logGroups[].logGroupName' --output text | tr '\t' '\n' | grep docvault
+aws logs delete-log-group --log-group-name /aws/rds/cluster/docvault-prod-aurora/error   <span class="c"># repeat per name</span></pre>
+          </div>
+        </li>
+        <li><strong>IAM roles from earlier deployments</strong> — detach, then delete:
+          <div class="code">
+            <div class="label"><span class="d">$</span> leftover roles</div>
+            <button class="copy" type="button">Copy</button>
+            <pre>for r in $(aws iam list-roles --query 'Roles[?contains(RoleName,`docvault`)].RoleName' --output text); do
+  for p in $(aws iam list-attached-role-policies --role-name "$r" --query 'AttachedPolicies[].PolicyArn' --output text); do
+    aws iam detach-role-policy --role-name "$r" --policy-arn "$p"
+  done
+  for p in $(aws iam list-role-policies --role-name "$r" --query 'PolicyNames[]' --output text); do
+    aws iam delete-role-policy --role-name "$r" --policy-name "$p"
+  done
+  aws iam delete-role --role-name "$r"
+done</pre>
+          </div>
+          <p class="muted">If one is attached to an instance profile, remove it from the profile first with <code>aws iam remove-role-from-instance-profile</code>.</p>
+        </li>
+        <li><strong>KMS keys</strong> — the destroy only schedules them; aliases vanish immediately and keys stay in <code>PendingDeletion</code> for 30 days. Shorten it:
+          <div class="code">
+            <div class="label"><span class="d">$</span> shorten the waiting period</div>
+            <button class="copy" type="button">Copy</button>
+            <pre>aws kms schedule-key-deletion --key-id &lt;key id&gt; --pending-window-in-days 7</pre>
+          </div>
+        </li>
+        <li><strong>ECS task definition revisions</strong> stay registered as INACTIVE. They cost nothing and cannot be removed, only deregistered.</li>
+        <li><strong>The Terraform state bucket</strong> — no <code>force_destroy</code> on purpose. Empty every version and delete marker, then destroy the backend stack:
+          <div class="code">
+            <div class="label"><span class="d">$</span> empty, then destroy the backend</div>
+            <button class="copy" type="button">Copy</button>
+            <pre>BUCKET=docvault-terraform-state-$(aws sts get-caller-identity --query Account --output text)
+aws s3 rm "s3://$BUCKET" --recursive
+aws s3api delete-objects --bucket "$BUCKET" --delete \
+  "$(aws s3api list-object-versions --bucket "$BUCKET" --query '{Objects: Versions[].{Key:Key,VersionId:VersionId}}' --output json)"
+aws s3api delete-objects --bucket "$BUCKET" --delete \
+  "$(aws s3api list-object-versions --bucket "$BUCKET" --query '{Objects: DeleteMarkers[].{Key:Key,VersionId:VersionId}}' --output json)"
+cd iac/backend
+terraform destroy</pre>
+          </div>
+          <p class="muted">Repeat the two <code>delete-objects</code> calls until nothing is listed. Only after the application stack is gone — the bucket holds its state.</p>
+        </li>
+        <li><strong>The CI user</strong>, if you created one:
+          <div class="code">
+            <div class="label"><span class="d">$</span> remove the CI user</div>
+            <button class="copy" type="button">Copy</button>
+            <pre>aws iam delete-access-key --user-name docvault-prod-github --access-key-id &lt;id&gt;
+aws iam detach-user-policy --user-name docvault-prod-github --policy-arn &lt;policy arn&gt;
+aws iam delete-user --user-name docvault-prod-github</pre>
+          </div>
+        </li>
+      </ol>
+      <div class="code">
+        <div class="label"><span class="d">$</span> confirm the account is empty — every line must print nothing</div>
+        <button class="copy" type="button">Copy</button>
+        <pre>aws ecr describe-repositories --query 'repositories[].repositoryName' --output text
+aws s3api list-buckets --query 'Buckets[?starts_with(Name,`docvault`)].Name' --output text
+aws rds describe-db-clusters --query 'DBClusters[].DBClusterIdentifier' --output text
+aws elasticache describe-replication-groups --query 'ReplicationGroups[].ReplicationGroupId' --output text
+aws secretsmanager list-secrets --query 'SecretList[].Name' --output text
+aws ec2 describe-vpcs --filters "Name=tag:Project,Values=docvault" --query 'Vpcs[].VpcId' --output text
+aws iam list-roles --query 'Roles[?contains(RoleName,`docvault`)].RoleName' --output text</pre>
+      </div>
+      <p class="pass"><span class="tick">✔ Pass =</span><span>all seven commands print nothing (apart from the state bucket you may still
+      be tearing down).</span></p>
+    </section>
+
+    <footer>
+      DocVault · condensed from <code>SETUP.md</code> · steps 0–17 and appendices A–C ·
+      full detail and reasoning live in the original doc.
+    </footer>
+
+  </main>
+</div>
+
+<script>
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentElement.querySelector('pre');
+      if (!pre) return;
+      var text = pre.innerText;
+      function done() {
+        btn.textContent = 'Copied';
+        btn.classList.add('done');
+        setTimeout(function () {
+          btn.textContent = 'Copy';
+          btn.classList.remove('done');
+        }, 1500);
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

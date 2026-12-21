@@ -1,0 +1,63 @@
+import {
+  Bell,
+  Building2,
+  CalendarClock,
+  Car,
+  CheckCircle2,
+  Cloud,
+  CreditCard,
+  Database,
+  FileText,
+  FolderOpen,
+  Globe,
+  GraduationCap,
+  HeartPulse,
+  History,
+  Home,
+  KeyRound,
+  Lock,
+  ScanText,
+  Search,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  UploadCloud,
+  UserCheck,
+  Users,
+  Wallet,
+} from 'lucide-react'
+
+export const contentIcons = {
+  Bell,
+  Building2,
+  CalendarClock,
+  Car,
+  CheckCircle2,
+  Cloud,
+  CreditCard,
+  Database,
+  FileText,
+  FolderOpen,
+  Globe,
+  GraduationCap,
+  HeartPulse,
+  History,
+  Home,
+  KeyRound,
+  Lock,
+  ScanText,
+  Search,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  UploadCloud,
+  UserCheck,
+  Users,
+  Wallet,
+}
+
+export const contentIconNames = Object.keys(contentIcons).sort()
+
+export function getContentIcon(name, fallback = Sparkles) {
+  return contentIcons[name] || fallback
+}

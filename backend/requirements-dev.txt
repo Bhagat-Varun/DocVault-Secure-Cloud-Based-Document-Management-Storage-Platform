@@ -1,0 +1,11 @@
+# Development and CI-only dependencies (kept separate from backend/requirements.txt
+# so production Docker images stay minimal).
+pytest>=8.3,<10
+httpx>=0.28,<1
+ruff>=0.8,<1
+bandit[toml]>=1.8,<2
+pip-audit>=2.7,<3
+# document-service imports Pillow at module scope (app/watermark.py), so collecting
+# its tests needs it. Its Dockerfile installs Pillow itself (plus PyMuPDF, which is
+# only imported lazily for PDF stamping and therefore not needed to run the tests).
+Pillow==13.0.0

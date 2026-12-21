@@ -1,0 +1,43 @@
+name: Rollback backend
+# Undo a bad backend release: one service, every service, or one exact image tag.
+# The website has its own workflow ("Rollback website") because it ships through
+# Amplify rather than ECS, so the two never have to be rolled back together.
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: "Service to roll back (`all` = every service, in deploy order)"
+        type: choice
+        default: all
+        required: true
+        options: [all, user-service, document-service, content-service, admin-service, admin-web, grafana]
+      target:
+        description: "Image tag (git sha, 12 chars) or `previous` for the last known good"
+        default: previous
+        required: true
+permissions:
+  contents: read
+# Same group as "Deploy backend": a rollback can never overlap a rollout.
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Resolve the site URL
+        id: urls
+        run: echo "app=$(aws ssm get-parameter --name /docvault/prod/urls/app --query Parameter.Value --output text)" >> "$GITHUB_OUTPUT"
+      - name: Roll back ${{ inputs.component }}
+        run: scripts/rollback-service.sh "${{ inputs.component }}" "${{ inputs.target }}"
+      - name: Verify through Amplify
+        run: scripts/smoke-test.sh "${{ steps.urls.outputs.app }}"

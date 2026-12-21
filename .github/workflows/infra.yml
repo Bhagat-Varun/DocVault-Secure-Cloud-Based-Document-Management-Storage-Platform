@@ -1,0 +1,88 @@
+name: Infrastructure
+on:
+  push:
+    branches: [main]
+    paths: ["iac/**", ".github/workflows/infra.yml"]
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply after plan (needs approval on the `infra` environment)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: terraform
+  cancel-in-progress: false
+env:
+  TF_IN_AUTOMATION: "1"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: infra
+    defaults:
+      run:
+        working-directory: iac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+      # iac/terraform.tfvars is git-ignored (it holds the SES SMTP password), so the
+      # runner has no copy. Store it once as the repository secret TFVARS; re-set it
+      # whenever the local file changes (SETUP.md, step 14).
+      - name: terraform.tfvars from the TFVARS secret
+        env:
+          TFVARS: ${{ secrets.TFVARS }}
+        run: |
+          if [ -z "$TFVARS" ]; then
+            echo "::error::Repository secret TFVARS is empty. Run: gh secret set TFVARS --repo ${{ github.repository }} < iac/terraform.tfvars (SETUP.md step 14)."
+            exit 1
+          fi
+          printf '%s\n' "$TFVARS" > terraform.tfvars
+          terraform fmt -check terraform.tfvars || echo "::warning::terraform.tfvars is not terraform-fmt clean (harmless)"
+      - name: terraform plan
+        run: |
+          # image_tag also lives in the TFVARS file (written by step 9 of SETUP.md).
+          # Only override it when the repository variable is set: an empty value
+          # would plan task definitions with an empty image tag.
+          TAG_ARG=()
+          if [ -n "${{ vars.CURRENT_IMAGE_TAG }}" ]; then
+            TAG_ARG=(-var="image_tag=${{ vars.CURRENT_IMAGE_TAG }}")
+          fi
+          terraform plan -input=false -var-file=terraform.tfvars "${TAG_ARG[@]}" -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: iac/tfplan
+          retention-days: 3
+  apply:
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' && inputs.apply
+    runs-on: ubuntu-latest
+    environment: infra
+    defaults:
+      run:
+        working-directory: iac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: iac
+      - run: terraform apply -input=false tfplan

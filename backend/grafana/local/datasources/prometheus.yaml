@@ -1,0 +1,17 @@
+# Local Grafana datasource for `docker compose up`.
+#
+# Production provisions the Amazon Managed Prometheus datasource (amp.yaml,
+# SigV4). The local stack uses the prometheus service from docker-compose, so
+# no AWS credentials are needed.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s

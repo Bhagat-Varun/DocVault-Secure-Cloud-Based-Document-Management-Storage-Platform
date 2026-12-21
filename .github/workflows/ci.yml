@@ -1,0 +1,104 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt boto3==1.35.90
+      - name: Lint (ruff)
+        run: ruff check backend
+      - name: Security scan (bandit)
+        run: bandit -c pyproject.toml -r backend -q
+      - name: Dependency audit
+        run: pip-audit -r backend/requirements.txt
+      - name: Tests (each service has its own `app` package, so run them separately)
+        run: |
+          set -e
+          PYTHONPATH=backend pytest backend/tests/shared
+          for svc in admin content user document; do
+            PYTHONPATH=backend/${svc}-service:backend pytest backend/tests/${svc}_service
+          done
+
+  frontends:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [frontend, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: ${{ matrix.app }}
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: ${{ matrix.app }}
+      - run: npm run build
+        working-directory: ${{ matrix.app }}
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - name: Terraform formatting (advisory - fix locally with `terraform fmt -recursive iac`)
+        run: terraform fmt -check -recursive iac
+        continue-on-error: true
+      - run: terraform init -backend=false && terraform validate
+        working-directory: iac
+      - run: terraform init -backend=false && terraform validate
+        working-directory: iac/backend
+      - name: Shell scripts
+        run: sudo apt-get install -y shellcheck >/dev/null && shellcheck -x -e SC1091 scripts/*.sh backend/prometheus/entrypoint.sh
+
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: user-service, file: backend/user-service/Dockerfile, ctx: backend }
+          - { name: document-service, file: backend/document-service/Dockerfile, ctx: backend }
+          - { name: content-service, file: backend/content-service/Dockerfile, ctx: backend }
+          - { name: admin-service, file: backend/admin-service/Dockerfile, ctx: backend }
+          - { name: admin-web, file: admin/Dockerfile, ctx: admin }
+          - { name: grafana, file: backend/grafana/Dockerfile, ctx: backend/grafana }
+          - { name: prometheus, file: backend/prometheus/Dockerfile, ctx: backend/prometheus }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.ctx }}
+          file: ${{ matrix.file }}
+          load: true
+          tags: ${{ matrix.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ matrix.name }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore.yaml

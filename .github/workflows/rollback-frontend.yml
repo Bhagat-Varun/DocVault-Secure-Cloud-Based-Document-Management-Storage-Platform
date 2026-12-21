@@ -1,0 +1,46 @@
+name: Rollback website
+# Restore an earlier build of the public website from the artifact bucket. Independent
+# of "Rollback backend": the site is served by Amplify and needs no ECS task update.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Website build version (12-char sha), or `previous` for the last known good"
+        default: previous
+        required: true
+permissions:
+  contents: read
+# Same group as "Deploy website": a rollback can never overlap a deploy.
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Resolve the site URL (custom domain if configured, else Amplify)
+        id: urls
+        run: echo "app=$(aws ssm get-parameter --name /docvault/prod/urls/app --query Parameter.Value --output text)" >> "$GITHUB_OUTPUT"
+      - name: Restore the website
+        run: scripts/rollback-frontend.sh "${{ inputs.version }}"
+      - name: Check the site answers
+        run: |
+          URL="${{ steps.urls.outputs.app }}"
+          for i in 1 2 3 4 5 6; do curl -sf "$URL/" -o /dev/null && exit 0; sleep 10; done; exit 1
+      - name: Check the /api rewrite still reaches the API
+        run: |
+          URL="${{ steps.urls.outputs.app }}"
+          for i in 1 2 3 4 5 6; do
+            curl -sf "$URL/api/content/navigation" -o /dev/null && exit 0
+            sleep 10
+          done
+          echo "::error::The Amplify /api rewrite did not reach the API (is the HTTP API up?)"; exit 1
